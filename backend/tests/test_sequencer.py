@@ -500,6 +500,11 @@ def test_caller_during_cq_cuts_the_cq_only_while_there_is_time():
     s._airing = {"t0": time.time() - 1.9, "step": "cq"}            # too late: answer next period
     asyncio.run(s.on_decodes([_d("DJ0SH EC3A JN11")], 15.0, "FT8", False))
     assert s.tx.stopped == 0 and s._preempt is None and s.session["call"] == "EC3A"
+    s = Sequencer(_Digi(), _StopTx(), _Log(), _Mgr(), _Set())
+    s.kind, s.step, s.mode = "cq", "cq", "FT8"
+    s._airing = {"t0": time.time() - 1.62, "step": "cq"}           # the answer would be keyed past 2.0 s
+    asyncio.run(s.on_decodes([_d("DJ0SH EC3A JN11")], 15.0, "FT8", False))
+    assert s.tx.stopped == 0 and s._preempt is None and s.session["call"] == "EC3A"
 
 
 def test_loop_sends_the_answer_in_the_same_period_after_cutting_the_cq(monkeypatch):
@@ -1079,3 +1084,18 @@ def test_lost_and_skip_leave_a_qso_started_meanwhile_alone():
             asyncio.run(s.skip())
             assert old["state"] == "skipped"
         assert s.session is new["s"] and s.kind == "answer" and s.step == "call" and s._task == "the new loop"
+
+
+def test_hunt_calls_a_station_three_times_until_it_answers():
+    from app.sequencer import MAX_TRIES
+    s, _ = _hunt_lost_seq()
+    sess = _hunt_call(s, 15.0)
+    assert s._max_tries() == 3                                             # the default
+    s.hunt_tries = 2
+    assert s._max_tries() == 2
+    sess["answered"] = True
+    assert s._max_tries() == MAX_TRIES                                     # it answered: the usual repeats
+    sess["answered"], s.step = False, "report"
+    assert s._max_tries() == MAX_TRIES
+    s.step, sess["hunt"] = "call", False
+    assert s._max_tries() == MAX_TRIES                                     # answered by hand: as before

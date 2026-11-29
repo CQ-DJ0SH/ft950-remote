@@ -2631,6 +2631,7 @@ async function loadFt8() {
   $("set-hunt-snr").value = s.hunt_min_snr ?? -24;
   $("set-hunt-min").value = s.hunt_minutes ?? 180;
   $("set-hunt-cq").value = s.hunt_cq_after ?? 4;
+  $("set-hunt-tries").value = s.hunt_tries ?? 3;
   $("set-hunt-both").checked = !!s.hunt_both;
   $("set-hunt-pause").checked = !!s.hunt_pause;
   $("set-psk").checked = !!s.psk_report;
@@ -2663,6 +2664,7 @@ $("ft8-save").onclick = async () => {
       hunt_min_snr: Math.round(+$("set-hunt-snr").value),
       hunt_minutes: Math.max(0, Math.min(1440, Math.round(+$("set-hunt-min").value) || 0)),   // 0 = never
       hunt_cq_after: Math.max(0, Math.min(40, Math.round(+$("set-hunt-cq").value) || 0)),     // 0 = never
+      hunt_tries: Math.max(1, Math.min(5, Math.round(+$("set-hunt-tries").value) || 3)),
       hunt_both: $("set-hunt-both").checked,
       hunt_pause: $("set-hunt-pause").checked,
       psk_report: $("set-psk").checked,
@@ -3321,7 +3323,7 @@ async function loadRecent() {
   recentQsl = now;
   selRecentSet = new Set([...selRecentSet].filter((ts) => list.some((e) => e.ts === ts)));   // gone rows drop out
   $("recent-body").innerHTML = list.map((e) => `<tr data-ts="${esc(e.ts)}"${selRecentSet.has(e.ts) ? ' class="sel"' : ""}>
-    <td>${esc(e.ts.slice(11, 16))}</td><td class="msg">${esc(e.call)}</td><td>${esc(e.band)}</td>
+    <td class="dt">${esc(`${e.ts.slice(8, 10)}.${e.ts.slice(5, 7)}.`)}</td><td>${esc(e.ts.slice(11, 16))}</td><td class="msg">${esc(e.call)}</td><td>${esc(e.band)}</td>
     <td>${esc(e.mode)}</td><td>${esc(e.rst_sent)}</td><td>${esc(e.rst_rcvd)}</td><td class="cut nm" title="${esc(e.name)}"><span>${esc(e.name)}</span></td>
     <td class="dx cut ct" title="${esc(e.country)}"><span>${esc(e.country)}</span></td>
     <td class="${e.wavelog == null ? "" : e.wavelog ? "ok" : "bad"}" title="${esc(e.message)}${e.auto ? " (Auto-Log)" : ""}">${e.wavelog == null ? "—" : e.wavelog ? "✓" : "✗"}${e.auto ? " A" : ""}</td>

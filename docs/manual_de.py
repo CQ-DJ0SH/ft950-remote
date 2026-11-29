@@ -373,7 +373,9 @@ DE = [
         "Ruhezustand wird eine Station, die Sie anruft, automatisch beantwortet.",
         "My Messages: auf Ihren TX-Zeilen zählt die letzte Spalte (DXCC/CNT) die "
         "Versuche — 2/5 bei einer QSO-Nachricht (fünf Wiederholungen ohne Antwort "
-        "beenden den Ablauf), 3/40 bei CQ; der letzte Versuch ist bernsteinfarben.",
+        "beenden den Ablauf; eine von Hunt gewählte Station wird 3-mal gerufen, bis sie "
+        "antwortet, Settings ▸ FT8 ▸ \u201eCalls per station\u201c, 1–5), 3/40 bei CQ; der "
+        "letzte Versuch ist bernsteinfarben.",
         "DX Call im Kopf von My Messages ruft eine eingetippte Station: Rufzeichen, "
         "Locator (optional; 6 Zeichen werden auf 4 gekürzt, ein ungültiger "
         "entfällt), Periode auto / even / odd, dann Call DX. auto antwortet auf "
@@ -870,7 +872,9 @@ DE = [
         "Türkis) — jeweils mit Knopf zum Zurücksetzen; die Vorschau folgt sofort. "
         "Das Rufzeichen der Gegenstation wird nie breiter als 10 Zeichen "
         "(DJ0ABC/QRP): ein längeres wird kleiner gezeichnet, so wächst der "
-        "Datenblock nicht in die anderen Blöcke.",
+        "Datenblock nicht in die anderen Blöcke. Platz für ein Rufzeichen mit 8 "
+        "Zeichen (DA1XYZ/T) ist immer reserviert, der Block ist auf der Karte also "
+        "so breit wie in der Vorschau.",
         "Mail server: SMTP-Server, Port und Verschlüsselung, Benutzername und Passwort "
         "(bleibt auf dem Pi, geht nie zurück an den Browser), Absender. Mit "
         "Benutzername meldet sich der Pi an (587 STARTTLS oder 465 SSL/TLS) — die "

@@ -119,6 +119,7 @@ class BufferOut:
         self.device, self.samples = device, samples
         self.done = threading.Event()
         self._proc: Optional[subprocess.Popen] = None
+        self._cut = False                  # stop() ended it: the broken pipe is expected
 
     def start(self) -> None:
         self._proc = subprocess.Popen(
@@ -134,11 +135,17 @@ class BufferOut:
             self._proc.stdin.close()
             self._proc.wait(timeout=5)
         except Exception as exc:  # noqa: BLE001
-            log.warning("FT output: %s", exc)
+            if not (self._cut and isinstance(exc, (BrokenPipeError, ValueError))):
+                log.warning("FT output: %s", exc)
         finally:
+            try:                           # else the pipe's own flush fails once more, unraisable
+                self._proc.stdin.close()
+            except Exception:  # noqa: BLE001
+                pass
             self.done.set()
 
     def stop(self) -> None:
+        self._cut = True
         if self._proc and self._proc.poll() is None:
             self._proc.kill()
         self.done.set()

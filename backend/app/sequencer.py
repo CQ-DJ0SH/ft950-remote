@@ -56,7 +56,10 @@ QUEUE_KINDS = ("grid", "report", "call")
 # A caller decoded while our CQ is already on the air: the CQ is cut and the
 # answer goes out in the same period - if it can still start this much before
 # the latest start (FT_LATEST_START) once the CQ is stopped and PTT re-keyed.
-PREEMPT_MARGIN = 0.3
+# Stopping the CQ, the loop and the tone generation take ~0.2 s, keying needs
+# PTT_LEAD_S + 0.1 s more (tx.send_ft): with 0.3 a caller decoded 1.62 s into
+# the period cut the CQ and the answer was skipped as too late - neither went out.
+PREEMPT_MARGIN = 0.5
 
 
 def report(snr: int) -> str:
@@ -134,6 +137,7 @@ class Sequencer:
         # Hunt calls CQ itself (on a free spot it measured) until a new station's CQ
         # turns up, then calls that one; 0 = Hunt only listens
         self.hunt_cq_after = 4
+        self.hunt_tries = 3                # calls to a station Hunt picked, until it answers
         self._hunt_quiet: set[float] = set()     # periods Hunt found nobody in
         self._hunt_cq = False                    # the CQ running was started by Hunt
         # Settings ▸ FT8 ▸ Hunt: a 3-minute rest after each Hunt QSO (unattended
@@ -779,7 +783,7 @@ class Sequencer:
                 # attempt was decoded - not right after sending it: RA3Y's RR73 to
                 # the 5th R-report came in that very period, and the session had
                 # already been given up (no 73, not logged).
-                if self.step not in ("cq", "done") and self.tries >= MAX_TRIES:
+                if self.step not in ("cq", "done") and self.tries >= self._max_tries():
                     await self._give_up()
                     continue
                 if msg is None:
@@ -855,8 +859,17 @@ class Sequencer:
                 self._complete()
                 self.step = "done"
 
+    def _max_tries(self) -> int:
+        """Repeats of the current step. A station Hunt picked gets fewer calls
+        (Settings ▸ FT8, default 3) until it answers: 36 of 37 answered by the
+        second call, the fourth and fifth never brought one."""
+        s = self.session
+        if s and s.get("hunt") and self.step == "call" and not s.get("answered"):
+            return max(1, min(MAX_TRIES, int(self.hunt_tries)))
+        return MAX_TRIES
+
     async def _give_up(self) -> None:
-        """MAX_TRIES without the step moving on: the session ends as no reply."""
+        """The tries are used up without the step moving on: the session ends as no reply."""
         s = self.session
         log.info("%s: no reply after %d tries", s["call"], self.tries)
         s["state"], s["ended"] = "no reply", time.time()
@@ -983,7 +996,7 @@ class Sequencer:
         utc = self._utc(t0)
         # attempt counter for My Messages: this message's repeat n of the limit
         # after which the sequence gives up (CQ: CQ_MAX calls)
-        n, of = (self.cq_count + 1, CQ_MAX) if self.step == "cq" else (self.tries + 1, MAX_TRIES)
+        n, of = (self.cq_count + 1, CQ_MAX) if self.step == "cq" else (self.tries + 1, self._max_tries())
         self.last_tx = {"msg": msg, "utc": utc, "df": self.tx_hz, "start_offset": res.get("start_offset"),
                         "n": n, "of": of, "cq": self.step == "cq"}
         if self.session and entry is not None:

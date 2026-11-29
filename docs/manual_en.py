@@ -342,7 +342,8 @@ EN = [
         "Answer: while idle, a station calling you is answered automatically.",
         "My Messages: on your TX lines the last column (DXCC/CNT) counts the "
         "attempts — 2/5 for a QSO message (five unanswered repeats end the "
-        "sequence), 3/40 for CQ; the last attempt is amber.",
+        "sequence; a station Hunt picked gets 3 calls until it answers, Settings ▸ FT8 ▸ "
+        "\u201cCalls per station\u201d, 1–5), 3/40 for CQ; the last attempt is amber.",
         "DX Call in the My Messages head calls a station typed in: call, grid "
         "(optional; 6 characters are cut to 4, an invalid one is dropped), period "
         "auto / even / odd, then Call DX. auto answers the station's last decode "
@@ -798,7 +799,8 @@ EN = [
         "turquoise) — each with a reset button; the preview follows at once. The "
         "other station's call is never wider than 10 characters (DJ0ABC/QRP): a "
         "longer one is drawn smaller, so the data block does not grow into the "
-        "other blocks.",
+        "other blocks. Room for a call of 8 characters (DA1XYZ/T) is always "
+        "reserved, so the block is as wide on the card as in the preview.",
         "Mail server: SMTP server, port and security, username and password (stays "
         "on the Pi, never sent back to the browser), sender. With a username the "
         "Pi logs in (587 STARTTLS or 465 SSL/TLS) — the mail then gets your "

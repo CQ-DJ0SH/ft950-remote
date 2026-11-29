@@ -230,6 +230,10 @@ def _layout(cfg: dict, q: dict, my_call: str, w: int):
         fcall = _font(FONT_BOLD, max(8, int(fv.size * call_max / fv.getlength(call))))
     col_w = [max((max(fl.getlength(r[i][0]), (fcall if (r is rows[0] and i == 0) else fv).getlength(r[i][1]))
                   for r in rows if i < len(r)), default=0) for i in range(ncol)]
+    # room for a portable call (DA1XYZ/T, 8 characters) is always there: the
+    # block is as wide for DL1ABC as for it, so it sits where the preview
+    # (drawn with a short sample call) showed it; only a longer call widens it
+    col_w[0] = max(col_w[0], fv.getlength("DA1XYZ/T") * 1.04)
     row_w = sum(col_w) + gap * (ncol - 1)
     row_h, row_gap = round(62 * s), round(14 * s)
     # station lines side by side: as many columns as fit under the QSO row,

@@ -76,7 +76,7 @@ decoding, plus voice operation over WebRTC.
     message; double-click calls it), in every palette
   - a WSJT-X style QSO sequencer (CQ, answer, reports, RR73/73) with
     Auto Answer and **Auto Hunt** (calls new stations' CQs one after the
-    other; a station that never answers is not called again, one that
+    other, 3 calls each by default; a station that never answers is not called again, one that
     answered someone else first is **lost** and called again on its next CQ, three
     times at most within the hour; switches itself
     off, default 180 min; optionally picks only after hearing both periods,

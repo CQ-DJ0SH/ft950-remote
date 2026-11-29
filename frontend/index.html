@@ -524,6 +524,7 @@
       <div class="seg cw-style" id="cw-style" title="QSO: normal exchange with RST, name and QTH · CONTEST: short 5NN exchange">
         <button class="sg" data-v="qso">QSO</button><button class="sg" data-v="contest">CONTEST</button></div>
       <label class="cw-ctl" title="Keyer speed of the radio (KS), 4 … 60 WPM">WPM <input type="range" id="cw-wpm" min="4" max="60" step="1" aria-label="Keyer speed (WPM)"><b id="cw-wpm-val">—</b></label>
+      <button class="btn sm toggle" id="cw-wpm-auto" title="Speed automatic: the keyer speed follows the selected signal's measured speed (after a few decoded characters; not while sending). Moving the slider switches it off.">AUTO</button>
       <span class="cw-ro" id="cw-pitch" title="CW pitch of the radio (KP, set on the radio)">— Hz</span>
       <button class="btn sm toggle" id="cw-mon" title="Monitor: hear your own CW here in the browser while the radio sends it (the radio's own sidetone does not reach the Pi)">MON</button>
       <button class="btn sm toggle" id="cw-bk" title="Break-in (BI) — the radio's keyer only transmits with break-in on">BK-IN</button>
@@ -793,7 +794,7 @@
         </div>
       </form>
       <div class="pane recent-pane">
-        <div class="pane-head"><h3>Recent QSOs</h3><span class="panel-stat" id="worked-stat"></span><span class="spacer"></span><button class="btn sm" id="recent-qrz" disabled title="Look up the marked QSO's call on QRZ.com (popup)">QRZ Visit</button><button class="btn sm" id="recent-map" disabled title="Show the marked QSO's station on a world map (popup)">Map Display</button><button class="btn sm" id="recent-card" disabled title="Show the QSL card of the marked QSO">QSL Card</button><button class="btn sm" id="recent-qsl" disabled title="Send the QSL card of the marked QSO by e-mail (address from QRZ.com, editable)">Send QSL</button></div>
+        <div class="pane-head"><h3>Recent QSOs</h3><span class="panel-stat" id="worked-stat" title="QSOs logged today (UTC) · worked-before index from Wavelog: calls, DXCC entities, last update"></span><span class="spacer"></span><button class="btn sm" id="recent-qrz" disabled title="Look up the marked QSO's call on QRZ.com (popup)">QRZ Visit</button><button class="btn sm" id="recent-map" disabled title="Show the marked QSO's station on a world map (popup)">Map Display</button><button class="btn sm" id="recent-card" disabled title="Show the QSL card of the marked QSO">QSL Card</button><button class="btn sm" id="recent-qsl" disabled title="Send the QSL card of the marked QSO by e-mail (address from QRZ.com, editable)">Send QSL</button></div>
         <div class="tbl mid">
           <table class="msgs">
             <thead><tr><th>Date</th><th>UTC</th><th>Call</th><th>Band</th><th>Mode</th><th>S</th><th>R</th><th>Name</th><th>Country</th><th title="Wavelog">WL</th><th title="QRZ.com logbook">QRZ</th><th title="QSL card by e-mail">QSL</th><th></th></tr></thead>

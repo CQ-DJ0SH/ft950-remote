@@ -2077,6 +2077,12 @@ body.radio-off .panel{opacity:.32; filter:grayscale(.6) brightness(.78)}
 .recent-pane td.nm span{max-width:200px}
 .recent-pane td.ct span{max-width:160px}
 .recent-pane td.dt{white-space:nowrap; color:var(--text-dim)}
+/* the stat line gives way (…) before the head wraps onto a second row */
+@media (min-width:900px){
+  .recent-pane .pane-head{flex-wrap:nowrap}
+  .recent-pane .pane-head h3, .recent-pane .pane-head .btn{flex:none; white-space:nowrap}
+  #worked-stat{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+}
 /* QSO form: callsign narrower and the buttons a little tighter, so the top row
    fits the narrower form; on a very narrow one the LOG buttons go to their own
    line instead of covering QRZ LOOKUP */

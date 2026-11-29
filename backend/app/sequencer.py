@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from . import ftgen
-from .digi import MODES
+from .digi import MODES, std_call
 from .logbook import LogError, band_for_hz
 from .tx import FT_LATEST_START, clamp_tx_hz
 
@@ -66,20 +66,6 @@ def report(snr: int) -> str:
     """WSJT-X report format: -05, +12 (clamped to the encodable -30…+49)."""
     snr = max(-30, min(49, int(snr)))
     return f"{'-' if snr < 0 else '+'}{abs(snr):02d}"
-
-
-def std_call(call: str) -> bool:
-    """A call FT8/FT4 can carry in full in a standard message (WSJT-X's stdcall
-    in packjt77): up to 6 characters, the call area digit at position 2 or 3
-    with at least one letter before it and at most 3 letters after; /P and /R
-    are allowed on top."""
-    c = re.sub(r"/[PR]$", "", call.upper())
-    if "/" in c or not 3 <= len(c) <= 6 or not c.isalnum():
-        return False
-    area = next((i for i in range(len(c) - 1, 0, -1) if c[i].isdigit()), -1)
-    pre, suf = c[:area], c[area + 1:]
-    return (area in (1, 2) and any(ch.isalpha() for ch in pre)
-            and sum(ch.isdigit() for ch in pre) < area and suf.isalpha() and len(suf) <= 3)
 
 
 def ft_call(call: str) -> str:
@@ -206,7 +192,7 @@ class Sequencer:
         self.session = self._new_session(d)
         to_me = (d.get("to") or "").upper() == self.me
         kind = d.get("kind")
-        self.step = ("report" if to_me and kind == "grid" else
+        self.step = ("report" if to_me and kind in ("grid", "call") else
                      "rreport" if to_me and kind == "report" else
                      "rr73" if to_me and kind == "rreport" else
                      "73" if to_me and kind in ("RR73", "RRR") else "call")
@@ -469,7 +455,7 @@ class Sequencer:
         # for them, partner=False); what it missed, the full pass still finds
         if not self.kind and self.auto_answer and not partner and t0 not in self.digi.tx_periods:
             callers = [d for d in decodes if (d.get("to") or "").upper() == self.me
-                       and d.get("kind") in ("grid", "report", "rreport") and d.get("from")
+                       and d.get("kind") in ("grid", "call", "report", "rreport") and d.get("from")
                        and not d["from"].startswith("<")]
             if callers:
                 d = max(callers, key=lambda x: x["snr"])                 # strongest caller
@@ -484,7 +470,7 @@ class Sequencer:
             # a station lost to someone else finishes that QSO and turns to us
             # without a new CQ: the QSO goes on (Hunt itself only picks CQs)
             back = [d for d in decodes if (d.get("to") or "").upper() == self.me
-                    and d.get("kind") in ("grid", "report", "rreport")
+                    and d.get("kind") in ("grid", "call", "report", "rreport")
                     and (d.get("from") or "").upper() in self.hunt_lost]
             if back:
                 d = max(back, key=lambda x: x.get("snr", -99))
@@ -931,12 +917,29 @@ class Sequencer:
 
     def _next_message(self) -> Optional[str]:
         me, s = self.me, self.session
+        own_std = std_call(me)
         if self.step == "cq":
+            if not own_std:
+                # an own call FT8 cannot carry in a standard message (DJ0SH/T,
+                # PA/DJ0SH): as WSJT-X, "CQ DJ0SH/T" without the locator. A
+                # directed one only fits as free text, 13 characters at most.
+                d = f"CQ {self.cq_to} {me}"
+                return d if self.cq_to and len(d) <= 13 else f"CQ {me}"
             return f"CQ {self.cq_to + ' ' if self.cq_to else ''}{me} {self.grid4}"
         if not s or self.step == "done":
             return None
         # once sent, a report is fixed — repeats and the log use the same value
         them, rep = ft_call(s["call"]), s.get("report_sent") or report(s["snr"])
+        if not own_std:
+            # WSJT-X's sequence for a non-standard own call (User Guide 7.5):
+            # the call and the closing go out with our call in full and theirs
+            # as a hash, the reports as standard messages with ours as a hash:
+            #   <W9XYZ> DJ0SH/T · W9XYZ <DJ0SH/T> -03 · W9XYZ <DJ0SH/T> R-03 ·
+            #   <W9XYZ> DJ0SH/T RR73 · <W9XYZ> DJ0SH/T 73
+            h = f"<{s['call']}>"
+            return {"call": f"{h} {me}", "report": f"{them} <{me}> {rep}",
+                    "rreport": f"{them} <{me}> R{rep}", "rr73": f"{h} {me} {self.closing}",
+                    "73": f"{h} {me} 73"}.get(self.step)
         return {"call": f"{them} {me} {self.grid4}", "report": f"{them} {me} {rep}",
                 "rreport": f"{them} {me} R{rep}", "rr73": f"{them} {me} {self.closing}",
                 "73": f"{them} {me} 73"}.get(self.step)

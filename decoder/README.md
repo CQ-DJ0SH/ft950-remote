@@ -49,13 +49,30 @@ On Raspberry Pi OS (Debian 13), as root:
 
 `build.sh` downloads the WSJT-X sources (2.7: Debian tarballs, checked by
 SHA-256, with Debian's patches; 3.3: the pinned commit from GitHub), applies
-`patches/` (rename the Fortran OSD, link the Rust library), builds the Rust
+`patches/` (rename the Fortran OSD, link the Rust library, load the call
+list — see below), builds the Rust
 crate and `jt9`, and installs `jt9-fast` / `jt9-33` to `/usr/local/bin`.
 `WORK` (default `/opt/jt9-fast`), `PREFIX`, `CPU` and `JOBS` can be set in
 the environment. On a Pi 5 it takes a few minutes.
 
 For another CPU set `CPU` (e.g. `cortex-a72` on a Pi 4) — the speed-up then
 needs measuring again.
+
+## Calls remembered between periods (`JT9_HASHCALLS`)
+
+The backend starts jt9 once per period, so its callsign hash tables were empty
+every time: the partner of a non-standard call (`<...> EA5WZ IM98`) and every
+reply to an own non-standard call (`<DJ0SH/T> EA5WZ IM98`) stayed unresolved.
+`patches/wsjtx-*-hash-calls.patch` adds `load_hash_calls` to
+`lib/77bit/packjt77.f90`, called at the start of `jt9.f90` (3.3: also for each
+decoder's own `pack77_state`). It reads the file named in the environment
+variable `JT9_HASHCALLS` — one call per line, oldest first — into the tables.
+The backend keeps that list (`HashCalls` in `backend/app/digi.py`): calls that
+can come hashed at all, for an hour, the own call last.
+
+Without the variable nothing changes: on recorded periods the decodes are the
+same as from the builds before (90 FT4 lines, 386 FT8 lines with 2.7 and 429
+with 3.3 MTft8). Debian's `jt9` ignores the variable and keeps printing `<...>`.
 
 ## Tools
 

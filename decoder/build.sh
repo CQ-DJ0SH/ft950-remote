@@ -67,6 +67,7 @@ build_27() {
         patch -d "$src" -p1 -s <"$src/debian/patches/$p"
     done
     patch -d "$src" -p1 <"$HERE/patches/wsjtx-2.7-rust-osd.patch"
+    patch -d "$src" -p1 <"$HERE/patches/wsjtx-2.7-hash-calls.patch"
     crate osd-rs
     cmake_jt9 "$src" "$WORK/build-2.7-rs" "$WORK/target-osd-rs/release/libosd174.a"
     install -m 755 "$WORK/build-2.7-rs/jt9" "$PREFIX/jt9-fast"
@@ -81,6 +82,7 @@ build_33() {
     git -C "$src" fetch -q --depth 1 "$V33_REPO" "$V33_COMMIT"
     git -C "$src" checkout -q FETCH_HEAD
     patch -d "$src" -p1 <"$HERE/patches/wsjtx-3.3-rust-osd.patch"
+    patch -d "$src" -p1 <"$HERE/patches/wsjtx-3.3-hash-calls.patch"
     crate osd33-rs
     cmake_jt9 "$src" "$WORK/build-3.3-rs" "$WORK/target-osd33-rs/release/libosd174var.a"
     install -m 755 "$WORK/build-3.3-rs/jt9" "$PREFIX/jt9-33"

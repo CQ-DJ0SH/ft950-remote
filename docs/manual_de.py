@@ -489,6 +489,22 @@ DE = [
         "Kurzform (Hash) hinaus: <DL1ABC/QRP> DJ0SH JO62. Die Gegenstation erkennt "
         "ihr eigenes Rufzeichen; Ihr Rufzeichen, Locator und Rapporte bleiben "
         "vollständig.",
+        "Eigenes Rufzeichen mit Zusatz (DJ0SH/T, PA/DJ0SH): Auch ein solches passt "
+        "nicht in eine Standardmeldung. Die Ablaufsteuerung sendet dann die Formen "
+        "von WSJT-X: CQ DJ0SH/T ohne Locator, den Anruf als <W9XYZ> DJ0SH/T, die "
+        "Rapporte als W9XYZ <DJ0SH/T> -03 und W9XYZ <DJ0SH/T> R-03, den Abschluss als "
+        "<W9XYZ> DJ0SH/T RR73 bzw. 73. Der Locator wird in einem solchen QSO nicht "
+        "übertragen. Ein gerichtetes CQ geht nur hinaus, solange es in 13 Zeichen "
+        "passt (CQ DX DJ0SH/T); ein längeres wird als einfaches CQ gesendet. /P und "
+        "/R brauchen das nicht.",
+        "Kurzform-Rufzeichen in der Dekodierliste: <EB5EEV/1> EA5WZ IM98 heißt, "
+        "EA5WZ ruft EB5EEV/1, dessen Rufzeichen in Kurzform kam. Der Decoder kann "
+        "ein solches Rufzeichen erst nennen, nachdem er es einmal vollständig "
+        "gehört hat; bis dahin zeigt die Liste <...>. Die Rufzeichen werden eine "
+        "Stunde lang gemerkt, sodass spätere Perioden sie auflösen und Antworten "
+        "an ein eigenes Rufzeichen wie <DJ0SH/T> erkannt werden. Das setzt den "
+        "Decoder jt9-fast oder jt9-33 voraus; das jt9 von Debian vergisst nach "
+        "jeder Periode alle Rufzeichen und zeigt weiter <...>.",
         "PSK Reporter (Settings ▸ FT8): jede hier dekodierte Station wird an "
         "pskreporter.info gemeldet, mit Ihrem Rufzeichen und Locator als Empfänger. "
         "Die PSK-Reporter-LED in der Leiste ist nach einem erfolgreichen Upload "
@@ -705,7 +721,7 @@ DE = [
           "des Funkgeräts (auf das wir abgestimmt sind), wie bei RTTY; während wir "
           "senden, hört der Skimmer Stille (kein Echo)."),
     ("ul", [
-        "WPM ist ein Schieberegler (4–60) im Kopf des Felds; er stellt das "
+        "WPM ist ein Schieberegler (4–60) im Kopf des Felds, AUTO daneben lässt den Keyer dem gemessenen Tempo des gewählten Signals folgen (nach einigen dekodierten Zeichen, nicht während des Sendens; ein Zug am Regler schaltet AUTO aus); der Regler stellt das "
         "Keyer-Tempo des Funkgeräts (KS), sobald man loslässt, und folgt alle 10 s "
         "dem Funkgerät. Bei jeder Verbindung des Dienstes mit dem Funkgerät startet "
         "es mit 20 WPM (FT950_CW_START_WPM in .env, 0 behält das Tempo des "
@@ -839,7 +855,7 @@ DE = [
           "(Kapitel 15). Die LOG-Knöpfe sind nur umrandet, solange das Formular leer "
           "ist, und gefüllt, sobald ein Rufzeichen darin steht — dann gibt es etwas "
           "zu loggen."),
-    ("p", "Recent QSOs: Ein Klick markiert eine Zeile, Strg/Cmd-Klick nimmt eine "
+    ("p", "Recent QSOs: Der Kopf zeigt die Zahl der heutigen QSOs (UTC-Tag) und den Worked-before-Index (Rufzeichen, DXCC-Gebiete, letzte Aktualisierung). Ein Klick markiert eine Zeile, Strg/Cmd-Klick nimmt eine "
           "hinzu oder heraus, Umschalt-Klick markiert einen Bereich. QRZ Visit, Map "
           "Display und QSL Card (zeigt die Karte) gelten für die zuletzt geklickte "
           "Zeile, Send QSL für alle markierten. Die Liste folgt Änderungen auf dem Pi "

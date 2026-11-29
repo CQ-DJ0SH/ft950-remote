@@ -14,7 +14,7 @@ markPwa(); pwaMq.addEventListener?.("change", markPwa);
 // a browser without its own value takes the Pi's before the page is built.
 const PI_PREFS = new Set(["theme", "panelsOff", "accents", "cmapDefault", "wfCallsAll", "rxBox",
   "wf-contrast", "wf-bright", "peakHold", "spec.peak", "afuPlan", "afuOn", "af", "cqTo", "cwStyle",
-  "cwName", "cwQth", "cwSerial", "cwMon", "cwNr", "hrf.level", "hrf.peak", "rttyTxHz", "jttyTxHz",
+  "cwName", "cwQth", "cwSerial", "cwMon", "cwWpmAuto", "cwNr", "hrf.level", "hrf.peak", "rttyTxHz", "jttyTxHz",
   "mfskTxHz", "dmMode", "wf3d", "wf3dDepth", "wf3dHeight", "wf3dColors"]);
 let prefsOut = {}, prefsTimer = null;
 const store = {
@@ -3305,6 +3305,8 @@ async function logTo(btn) {
   } catch { /* toast */ } finally { btn.disabled = false; }
 }
 for (const id of LOG_BTNS) $(id).onclick = () => logTo($(id));
+const workedStat = { today: "", index: "" };     // Recent QSOs head: today's count · the worked index
+function workedStatShow() { $("worked-stat").textContent = [workedStat.today, workedStat.index].filter(Boolean).join(" · "); }
 let selRecent = null;                       // ts of the marked recent QSO (the last clicked)
 let selRecentSet = new Set();               // all marked (Ctrl/Cmd-click, Shift-click): Send QSL
 let recentQsl = null;                       // ts → QSL result time, to spot results from the Pi
@@ -3322,6 +3324,12 @@ async function loadRecent() {
   }
   recentQsl = now;
   selRecentSet = new Set([...selRecentSet].filter((ts) => list.some((e) => e.ts === ts)));   // gone rows drop out
+  // today's QSOs (UTC day, as the times in the list) for the stat line; the
+  // list holds the last 100, so a full list of today's reads "100+"
+  const today = new Date().toISOString().slice(0, 10);
+  const nToday = list.filter((e) => e.ts.slice(0, 10) === today).length;
+  workedStat.today = `Today: ${nToday}${nToday && nToday === list.length && nToday >= 100 ? "+" : ""}`;
+  workedStatShow();
   $("recent-body").innerHTML = list.map((e) => `<tr data-ts="${esc(e.ts)}"${selRecentSet.has(e.ts) ? ' class="sel"' : ""}>
     <td class="dt">${esc(`${e.ts.slice(8, 10)}.${e.ts.slice(5, 7)}.`)}</td><td>${esc(e.ts.slice(11, 16))}</td><td class="msg">${esc(e.call)}</td><td>${esc(e.band)}</td>
     <td>${esc(e.mode)}</td><td>${esc(e.rst_sent)}</td><td>${esc(e.rst_rcvd)}</td><td class="cut nm" title="${esc(e.name)}"><span>${esc(e.name)}</span></td>
@@ -3383,9 +3391,10 @@ async function loadLogStatus() {
   $("log-auto-qrz").classList.toggle("on", !!s.auto_log_qrz);
   $("sess-autolog").classList.toggle("on", !!s.auto_log);
   const w = s.worked;
-  $("worked-stat").textContent = w.synced_at
-    ? `Index: ${w.calls} calls · ${w.entities} DXCC · updated ${new Date(w.synced_at * 1000).toLocaleTimeString("en-GB")}`
+  workedStat.index = w.synced_at
+    ? `${w.calls} calls · ${w.entities} DXCC · ${new Date(w.synced_at * 1000).toLocaleTimeString("en-GB").slice(0, 5)}`
     : "Index empty — set up Wavelog in Settings ▸ Log";
+  workedStatShow();
   $("log-stat").textContent = s.sync_error ? "Sync error: " + s.sync_error
     : s.wavelog_ready ? "" : "Wavelog not configured";
 }
@@ -5082,11 +5091,40 @@ function renderCw(s) {
     // don't overwrite a hand-typed call, nor the one of a running QSO
     // (only before a QSO: while calling CQ the caller comes from cwHear)
     if (c && !cwCallTouched && cwA.phase === "idle") { $("cw-call").value = c; cwShow(); }
+    cwWpmFollow(sel);
   }
   cwHear(s.channels || []);
 }
 // keyer speed slider: value shown while dragging, sent to the radio 180 ms after the last move
-const setCwWpm = slider("cw-wpm", (v) => `${v}`, async (wpm) => { try { await api("/api/cw/speed", { wpm }); } finally { loadCw(); } });
+const setCwWpm = slider("cw-wpm", (v) => `${v}`, async (wpm) => {
+  if (cwWpmAuto) { cwWpmAuto = false; store.set("cwWpmAuto", false); cwWpmAutoShow(); }   // by hand: the automatic is off
+  try { await api("/api/cw/speed", { wpm }); } finally { loadCw(); }
+});
+// WPM automatic (AUTO beside the slider): the keyer follows the speed the
+// skimmer measured on the selected signal, so the answer goes out at the
+// other station's speed. Only a speed backed by decoded characters counts (a
+// fresh row still shows the 20 WPM it starts from), a difference of one WPM
+// is left alone (the measurement wanders by that much), at most one change
+// every 4 s, and never while our own text is being keyed.
+let cwWpmAuto = store.get("cwWpmAuto", false), cwWpmAutoAt = 0;
+const cwWpmAutoShow = () => $("cw-wpm-auto").classList.toggle("on", cwWpmAuto);
+cwWpmAutoShow();
+$("cw-wpm-auto").onclick = () => {
+  cwWpmAuto = !cwWpmAuto; store.set("cwWpmAuto", cwWpmAuto); cwWpmAutoShow();
+  if (cwWpmAuto) { cwWpmAutoAt = 0; cwWpmFollow(cwState.channels?.find((c) => c.id === cwSel)); }
+};
+function cwWpmFollow(sel) {
+  if (!cwWpmAuto || !sel || !cwRadio) return;
+  const want = Math.max(4, Math.min(60, Math.round(sel.wpm)));
+  const letters = (sel.text || "").replace(/[^A-Z0-9]/gi, "").length;
+  const now = Date.now();
+  if (letters < 5 || Math.abs(want - cwRadio.wpm) < 2 || now - cwWpmAutoAt < 4000
+      || now < (cwA.busyUntil || 0)) return;
+  cwWpmAutoAt = now;
+  cwRadio.wpm = want;                                     // no second request before the read-back
+  setCwWpm(want);
+  api("/api/cw/speed", { wpm: want }).then(loadCw).catch(() => {});
+}
 async function loadCw() {
   try {
     const s = await api("/api/cw");

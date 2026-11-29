@@ -1099,3 +1099,35 @@ def test_hunt_calls_a_station_three_times_until_it_answers():
     assert s._max_tries() == MAX_TRIES
     s.step, sess["hunt"] = "call", False
     assert s._max_tries() == MAX_TRIES                                     # answered by hand: as before
+
+
+def test_non_standard_own_call_sends_wsjtx_forms():
+    """DJ0SH/T does not fit a standard message: the CQ stopped with "cannot be
+    encoded". As WSJT-X: no locator, the reports with our call as a hash."""
+    class _SetT:
+        my_call, my_grid = "DJ0SH/T", "JO62qk"
+    s = Sequencer(_Digi(), _Tx(), _Log(), _Mgr(), _SetT())
+    s.step = "cq"
+    assert s._next_message() == "CQ DJ0SH/T"
+    s.cq_to = "DX"
+    assert s._next_message() == "CQ DX DJ0SH/T"                 # 13 characters: fits as free text
+    s.cq_to = "POTA"
+    assert s._next_message() == "CQ DJ0SH/T"                    # would not fit: plain
+    s.session = s._new_session(_d("CQ PD5BT JO22"))
+    want = {"call": "<PD5BT> DJ0SH/T", "report": "PD5BT <DJ0SH/T> -10", "rreport": "PD5BT <DJ0SH/T> R-10",
+            "rr73": "<PD5BT> DJ0SH/T RR73", "73": "<PD5BT> DJ0SH/T 73"}
+    for step, msg in want.items():
+        s.step = step
+        assert s._next_message() == msg
+    # a caller answers "CQ DJ0SH/T" without a locator: taken as a call, the report follows
+    d = _d("<DJ0SH/T> PD5BT")
+    assert d["kind"] == "call" and d["to"] == "DJ0SH/T"
+    s.session, s.kind = None, None
+    async def run():
+        s._require = lambda: None
+        async def nop(*a, **k): return {}
+        s.halt = s.publish = nop
+        s._run = lambda: None
+        await s.answer(d, 1500)
+    asyncio.run(run())
+    assert s.step == "report" and s._next_message() == "PD5BT <DJ0SH/T> -10"

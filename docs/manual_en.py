@@ -445,6 +445,20 @@ EN = [
         "and /R fit) go out as WSJT-X sends them, in short (hashed) form: "
         "<DL1ABC/QRP> DJ0SH JO62. The other station recognises its own call; "
         "your call, grid and reports stay in full.",
+        "Own call with a suffix or prefix (DJ0SH/T, PA/DJ0SH): such a call does "
+        "not fit a standard message either. The sequencer then sends WSJT-X's "
+        "forms: CQ DJ0SH/T without the locator, the call as <W9XYZ> DJ0SH/T, the "
+        "reports as W9XYZ <DJ0SH/T> -03 and W9XYZ <DJ0SH/T> R-03, the closing as "
+        "<W9XYZ> DJ0SH/T RR73 or 73. The locator is not transmitted in such a QSO. "
+        "A directed CQ only goes out while it fits 13 characters (CQ DX DJ0SH/T); "
+        "a longer one is sent as a plain CQ. /P and /R need none of this.",
+        "Hashed calls in the decode list: <EB5EEV/1> EA5WZ IM98 means EA5WZ calls "
+        "EB5EEV/1, whose call came in short form. The decoder can only name such "
+        "a call after hearing it in full once; until then the list shows <...>. "
+        "The calls are remembered for an hour, so later periods resolve them, and "
+        "replies to an own call like <DJ0SH/T> are recognised. This needs the "
+        "jt9-fast or jt9-33 decoder; the Debian jt9 forgets every call after "
+        "each period and keeps showing <...>.",
         "PSK Reporter (Settings ▸ FT8): every station decoded here is reported to "
         "pskreporter.info, with your call and locator as the receiver. The PSK "
         "Reporter LED in the strip is green after a good upload, red when the last "
@@ -643,7 +657,7 @@ EN = [
           "pitch (the one we are zero-beat with), as in RTTY; while we send, the "
           "skimmer hears silence (no echo)."),
     ("ul", [
-        "WPM is a slider (4–60) in the panel head; it sets the keyer speed of the "
+        "WPM is a slider (4–60) in the panel head, AUTO beside it makes the keyer follow the selected signal's measured speed (after a few decoded characters, not while sending; moving the slider switches AUTO off); the slider sets the keyer speed of the "
         "radio (KS) as soon as you let go, and follows the radio every 10 s. Each "
         "time the service connects to the radio it starts at 20 WPM "
         "(FT950_CW_START_WPM in .env, 0 keeps the radio's speed). The "
@@ -769,7 +783,7 @@ EN = [
           "the QSL card by e-mail after every successful log (chapter 15). The LOG "
           "buttons are only outlined while the form is empty and filled once a "
           "callsign is in it — then there is something to log."),
-    ("p", "Recent QSOs: a click marks a row, Ctrl/Cmd-click adds or removes one, "
+    ("p", "Recent QSOs: the head shows today's QSO count (UTC day) and the worked-before index (calls, DXCC entities, last update). A click marks a row, Ctrl/Cmd-click adds or removes one, "
           "Shift-click marks a range. QRZ Visit, Map Display and QSL Card (shows the "
           "card) work on the last clicked row, Send QSL on all marked ones. The list "
           "follows changes made on the Pi by itself (checked every 5 s): QSOs "

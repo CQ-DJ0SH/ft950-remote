@@ -231,6 +231,91 @@ def analyse(msg: str) -> dict:
     return {"kind": "text", "from": None, "to": None}
 
 
+def std_call(call: str) -> bool:
+    """A call FT8/FT4 can carry in full in a standard message (WSJT-X's stdcall
+    in packjt77): up to 6 characters, the call area digit at position 2 or 3
+    with at least one letter before it and at most 3 letters after; /P and /R
+    are allowed on top."""
+    c = re.sub(r"/[PR]$", "", call.upper())
+    if "/" in c or not 3 <= len(c) <= 6 or not c.isalnum():
+        return False
+    area = next((i for i in range(len(c) - 1, 0, -1) if c[i].isdigit()), -1)
+    pre, suf = c[:area], c[area + 1:]
+    return (area in (1, 2) and any(ch.isalpha() for ch in pre)
+            and sum(ch.isdigit() for ch in pre) < area and suf.isalpha() and len(suf) <= 3)
+
+
+
+class HashCalls:
+    """Calls for jt9's hash tables, carried from one period to the next.
+
+    A call that does not fit a standard message (EB5EEV/1, DJ0SH/T) is sent as
+    a hash, and so is its partner's in the messages that carry it in full.
+    WSJT-X resolves them from what it heard earlier in the session; a jt9
+    started per period forgets, and prints ``<...>``. The own builds read the
+    file named in JT9_HASHCALLS at start (load_hash_calls in packjt77.f90),
+    Debian's jt9 ignores it.
+
+    Kept are the calls that can turn up hashed at all: non-standard ones, and
+    the calls in a message that has a hashed call in it. Not everything heard:
+    the short hash has 4096 values, so a full band's calls would put a wrong
+    name on an unknown one more often than a right one.
+    """
+    TTL = 3600.0
+    MAX = 300
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._calls: dict[str, float] = {}       # call -> last heard, oldest first
+        self._written: Optional[str] = None
+
+    @staticmethod
+    def calls_of(msg: str) -> tuple[list[str], bool]:
+        """The calls in a message and whether one of them came as a hash."""
+        tok = msg.upper().split()
+        if not tok:
+            return [], False
+        if tok[0] == "CQ":
+            frm = analyse(msg)["from"]
+            return ([frm] if frm else []), False
+        if len(tok) >= 4 and tok[1] == "RR73;":   # DXpedition: A RR73; B <FOX> -12
+            cand = [tok[0], tok[2], tok[3]]
+        else:
+            cand = tok[:2]
+        if len(cand) < 2 or not all(t == "<...>" or _CALL.match(t) for t in cand):
+            return [], False
+        return ([t.strip("<>") for t in cand if t != "<...>"],
+                any(t.startswith("<") for t in cand))
+
+    def note(self, decodes: list[dict], now: Optional[float] = None) -> None:
+        now = time.time() if now is None else now
+        for d in decodes:
+            calls, hashed = self.calls_of(d["msg"])
+            for c in calls:
+                if hashed or not std_call(c):
+                    self._calls.pop(c, None)     # back to the end: newest last
+                    self._calls[c] = now
+        for c in [c for c, t in self._calls.items() if now - t > self.TTL]:
+            del self._calls[c]
+        while len(self._calls) > self.MAX:
+            del self._calls[next(iter(self._calls))]
+
+    def write(self, my_call: str = "") -> None:
+        """Oldest first, the own call last: where two share a hash the later
+        line wins, as in WSJT-X. Rewritten only when the list changed."""
+        me = (my_call or "").upper()
+        text = "".join(f"{c}\n" for c in [*(c for c in self._calls if c != me), me] if c)
+        if text == self._written:
+            return
+        tmp = self.path.with_suffix(".tmp")
+        try:
+            tmp.write_text(text)
+            os.replace(tmp, self.path)           # a running jt9 never sees half a file
+            self._written = text
+        except OSError as e:
+            log.warning("Hash call list not written: %s", e)
+
+
 _sync_cache = (0.0, False)
 
 
@@ -323,8 +408,8 @@ def _vm_hwm_kb(pid: int) -> int:
     return 0
 
 
-def _run_measured(cmd: list[str], cwd: str, timeout: float, tag: str
-                  ) -> tuple[int, bytes, bytes, bool]:
+def _run_measured(cmd: list[str], cwd: str, timeout: float, tag: str,
+                  env: Optional[dict] = None) -> tuple[int, bytes, bytes, bool]:
     """Run jt9 in a worker thread and measure it.
 
     CPU: os.wait4 hands back the child's own user + system time (asyncio's
@@ -336,7 +421,7 @@ def _run_measured(cmd: list[str], cwd: str, timeout: float, tag: str
     import threading
     with tempfile.TemporaryFile() as errf:          # stderr to a file: no pipe deadlock
         start = time.time()
-        p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=errf)
+        p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=errf, env=env)
         killed = threading.Event()
 
         def _kill() -> None:
@@ -378,6 +463,7 @@ class DigiService:
         self.radio_status = radio_status
         self.work = Path(work_dir)
         self.data = Path(data_dir) if data_dir else self.work
+        self.hash_calls = HashCalls(self.data / "hashcalls.txt")
         self.keep_slices = keep_slices
         self._last_df: dict[str, list[int]] = {}   # previous period's offsets: where to split
         self._grids: dict[str, str] = {}            # call -> last grid heard (distance)
@@ -571,6 +657,7 @@ class DigiService:
 
     def _enrich(self, decodes: list[dict], mode: str, t0: float, dial: Optional[int]) -> list[dict]:
         utc = dt.datetime.fromtimestamp(t0, dt.timezone.utc).strftime("%H:%M:%S.%f")[:10]
+        self.hash_calls.note(decodes)
         for d in decodes:
             info = analyse(d["msg"])
             d.update(info, mode=mode, period_utc=utc, t0=t0,
@@ -750,9 +837,10 @@ class DigiService:
             cmd += ["-G", c["my_grid"][:4]]     # messages carry 4-char grids
         if threads:
             cmd += ["-M", "-N", str(threads)]    # WSJT-X 3.3 MTft8
+        self.hash_calls.write(c["my_call"])
         code, out, err, timed_out = await asyncio.to_thread(
             _run_measured, [*cmd, str(wav)], str(wav.parent), MODES[mode]["period"],
-            decoder_tag(c))
+            decoder_tag(c), {**os.environ, "JT9_HASHCALLS": str(self.hash_calls.path)})
         if timed_out:
             raise RuntimeError("jt9 took longer than one period")
         if code != 0:

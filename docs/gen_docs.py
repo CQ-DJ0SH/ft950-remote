@@ -47,8 +47,9 @@ PALE = (147, 166, 180)        # dim text on dark
 RULE = (214, 222, 228)        # hairlines
 CODEBG = INK
 
-LM, RM = 18, 18               # page margins; screenshots and titles use the full 174 mm
-BX = 40                       # body text starts here: a 152 mm column reads better than 174
+LM, RM = 18, 18               # page margins; only titles and section headings start here
+BX = 40                       # text, pictures, code and diagrams share this left edge
+COL = 210 - RM - BX           # ... and this width (152 mm reads better than 174)
 PW = 210
 BODY_PT, BODY_LH = 10, 5.5
 
@@ -163,6 +164,7 @@ def _img_h(path, w):
 def _img_fit(path, w, room=297 - 24 - 20 - 4):
     """Width and height of a picture, narrowed when it is taller than a page
     (a long Settings tab ran over the footer)."""
+    w = min(w, COL)                      # never left of the text column
     h = _img_h(path, w)
     return (w * room / h, room) if h > room else (w, h)
 
@@ -225,6 +227,8 @@ def toc(pdf, outline, lang):
     """Contents, rendered into the placeholder reserved after the cover: the
     chapter number in amber in its own column, sections dim beneath it, page
     numbers flush right."""
+    pdf.set_left_margin(LM)
+    pdf.set_x(LM)                        # the placeholder page does not start at the margin
     pdf.set_font("HEAD", "B", 30)
     pdf.set_text_color(*DARK)
     pdf.cell(0, 14, "Inhalt" if lang == "de" else "Contents", new_x="LMARGIN", new_y="NEXT")
@@ -243,6 +247,7 @@ def toc(pdf, outline, lang):
             pdf.ln(1.5)
             pdf.set_font("HEAD", "B", 12)
             pdf.set_text_color(*ACCENT)
+            pdf.set_x(LM)
             pdf.cell(BX - LM - 12, 5.2, num)
             pdf.set_font("BODY", "B", 10.2)
             pdf.set_text_color(*DARK)
@@ -335,13 +340,16 @@ def _chain(pdf, y, x0, items, w, gap, h, accent=(), labels=()):
 
 def _diagram(pdf, height, fn):
     """Reserve the space, keep it on one page, then draw."""
-    if pdf.get_y() + height > pdf.h - 18:
+    s = COL / 174                        # drawn for 174 mm from x=18: into the text column
+    if pdf.get_y() + height * s > pdf.h - 20:
         pdf.add_page()
     pdf.set_auto_page_break(False)
     y0 = pdf.get_y() + 2
-    fn(pdf, y0)
+    with pdf.local_context():
+        pdf._out("%.5f 0 0 %.5f %.3f %.3f cm" % (s, s, (BX - s * 18) * pdf.k, (1 - s) * (pdf.h - y0) * pdf.k))
+        fn(pdf, y0)
     pdf.set_auto_page_break(True, margin=20)
-    pdf.set_y(y0 + height)
+    pdf.set_xy(LM, y0 + height * s)
     pdf.set_text_color(*DARK)
 
 
@@ -491,7 +499,7 @@ def render(pdf, blocks):
             pdf.ln(4)
             # Keep the heading with what follows, so a section title never
             # lands at the very bottom of a page.
-            _room(pdf, 9 + _after(blocks, i))
+            _room(pdf, 13 + _after(blocks, i))
             pdf.start_section(rest[0], 1)
             # set from the page margin, left of the text column: the eye runs
             # down the margin to find a section
@@ -556,9 +564,7 @@ def render(pdf, blocks):
                 try:
                     w, h = _img_fit(path, rest[1] if len(rest) > 1 else 150)
                     _room(pdf, h + 2)
-                    # full-width pictures from the page margin, smaller ones
-                    # with the text column
-                    x, y = (LM if w > PW - RM - BX else BX), pdf.get_y()
+                    x, y = BX, pdf.get_y()         # the text's left edge
                     pdf.image(jpeg(path), x=x, y=y, w=w)
                     pdf.set_draw_color(*RULE)
                     pdf.set_line_width(0.15)

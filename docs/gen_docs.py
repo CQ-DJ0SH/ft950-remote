@@ -392,17 +392,20 @@ def draw_audio(pdf, lang):
         pdf.set_font("BODY", "B", 7.5)
         pdf.set_text_color(*ACCENT)
         pdf.set_xy(18, y); pdf.cell(0, 4, "RECEIVE" if not de else "EMPFANG")
-        xs = _chain(pdf, y + 5, 18, [
+        # the chain sits level with the middle of the four sinks and leaves
+        # 20 mm for the arrows fanning out to them
+        cy = y + 21.2                                  # middle of the sinks
+        xs = _chain(pdf, cy - 7, 18, [
             ("FT-950", ("DATA OUT",)), ("SCU-17 codec", ("48 kHz, 16 bit",)),
-            ("Capture", ("UTC-anchored ring",))], 34, 10, 14, accent=(0,))
-        bx = 140
+            ("Capture", ("UTC-anchored ring",))], 30, 8, 14, accent=(0,))
+        bx = 144
         for i, (t, sub) in enumerate([("Browser", ("WebRTC/Opus, RX gain",) if not de else ("WebRTC/Opus, RX-Gain",)),
                                       ("jt9 · waterfall", ("DIGI RX level",) if not de else ("DIGI-RX-Pegel",)),
                                       ("CW skimmer", ("all carriers",) if not de else ("alle Träger",)),
                                       ("Recorder", ("WAV 16 kHz",))]):
             yy = y + i * 11
-            _box(pdf, bx, yy, 52, 9.5, t, sub)
-            _arrow(pdf, xs[-1][1] + 0.5, y + 12, bx - 0.5, yy + 4.7)
+            _box(pdf, bx, yy, 48, 9.5, t, sub)
+            _arrow(pdf, xs[-1][1] + 0.5, cy, bx - 0.5, yy + 4.7)
         y2 = y + 50
         pdf.set_font("BODY", "B", 7.5); pdf.set_text_color(*ACCENT)
         pdf.set_xy(18, y2); pdf.cell(0, 4, "TRANSMIT" if not de else "SENDEN")

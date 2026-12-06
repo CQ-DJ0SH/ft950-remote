@@ -63,19 +63,23 @@ def watts_of(raw: float) -> float:
 
 # Band limits per frequency plan (Hz) — the sweep never leaves them.
 PLANS: dict[str, dict[str, tuple[int, int]]] = {
-    "de": {"80": (3_500_000, 3_800_000), "40": (7_000_000, 7_200_000),
+    "de": {"160": (1_810_000, 2_000_000), "60": (5_351_500, 5_366_500),
+           "80": (3_500_000, 3_800_000), "40": (7_000_000, 7_200_000),
            "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
            "15": (21_000_000, 21_450_000),
            "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_030_000, 51_000_000)},
-    "r1": {"80": (3_500_000, 3_800_000), "40": (7_000_000, 7_200_000),
+    "r1": {"160": (1_810_000, 2_000_000), "60": (5_351_500, 5_366_500),
+           "80": (3_500_000, 3_800_000), "40": (7_000_000, 7_200_000),
            "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
            "15": (21_000_000, 21_450_000),
            "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_000_000, 52_000_000)},
-    "r2": {"80": (3_500_000, 4_000_000), "40": (7_000_000, 7_300_000),
+    "r2": {"160": (1_800_000, 2_000_000), "60": (5_330_500, 5_406_400),
+           "80": (3_500_000, 4_000_000), "40": (7_000_000, 7_300_000),
            "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
            "15": (21_000_000, 21_450_000),
            "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_000_000, 54_000_000)},
-    "r3": {"80": (3_500_000, 3_900_000), "40": (7_000_000, 7_300_000),
+    "r3": {"160": (1_800_000, 2_000_000), "60": (5_351_500, 5_366_500),
+           "80": (3_500_000, 3_900_000), "40": (7_000_000, 7_300_000),
            "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
            "15": (21_000_000, 21_450_000),
            "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_000_000, 54_000_000)},
@@ -83,16 +87,17 @@ PLANS: dict[str, dict[str, tuple[int, int]]] = {
 
 # Wanted frequency per band and use, kHz. FT8/FT4: the dial frequency plus the
 # 1.5 kHz the signals sit above it. CW and SSB: the middle of what is used most
-# (Region 1 band plan); on 6 m the calling frequencies.
+# (Region 1 band plan); on 6 m the calling frequencies. 60 m is 15 kHz wide in
+# most countries: FT8 and FT4 share 5357 kHz there.
 TARGETS: dict[str, dict[str, float]] = {
-    "ft8": {"80": 3574.5, "40": 7075.5, "30": 10137.5, "20": 14075.5, "17": 18101.5,
+    "ft8": {"160": 1841.5, "60": 5358.5, "80": 3574.5, "40": 7075.5, "30": 10137.5, "20": 14075.5, "17": 18101.5,
             "15": 21075.5, "12": 24916.5, "10": 28075.5, "6": 50314.5},
-    "ft4": {"80": 3576.5, "40": 7049.0, "30": 10141.5, "20": 14081.5, "17": 18105.5,
+    "ft4": {"160": 1841.5, "60": 5358.5, "80": 3576.5, "40": 7049.0, "30": 10141.5, "20": 14081.5, "17": 18105.5,
             "15": 21141.5, "12": 24920.5, "10": 28181.5, "6": 50319.5},
-    "cw": {"80": 3535.0, "40": 7020.0, "30": 10115.0, "20": 14035.0, "17": 18080.0,
+    "cw": {"160": 1825.0, "60": 5352.5, "80": 3535.0, "40": 7020.0, "30": 10115.0, "20": 14035.0, "17": 18080.0,
            "15": 21035.0, "12": 24900.0, "10": 28035.0, "6": 50090.0},
     # no SSB on 30 m: that band then takes the FT8 frequency
-    "ssb": {"80": 3700.0, "40": 7130.0, "20": 14240.0, "17": 18140.0, "15": 21300.0,
+    "ssb": {"160": 1850.0, "60": 5362.0, "80": 3700.0, "40": 7130.0, "20": 14240.0, "17": 18140.0, "15": 21300.0,
             "12": 24950.0, "10": 28500.0, "6": 50150.0},
 }
 TARGET_NAMES = {"ft8": "FT8", "ft4": "FT4", "cw": "CW", "ssb": "SSB"}
@@ -172,8 +177,34 @@ MODELS: dict[str, dict] = {
             "6": _b("6 m", "stub SB", _IN / 550, 100, 25, {"std": 114}, 750),
         },
     },
+    # Any other antenna, on every band the FT-950 transmits on. No maker's rate:
+    # the adjustment is given as a share of the element's length instead — a
+    # resonant element's length goes with 1 / frequency, so a resonance 1 % too
+    # high wants the element 1 % longer.
+    "generic": {
+        "name": "Generic antenna",
+        "relative": True,
+        "note": "Any antenna, on every band of the FT-950. The adjustment is given in "
+                "percent of the length of the element that sets the band; loaded or "
+                "trapped elements react more strongly, so approach in steps. 60 m is "
+                "measured only if the radio transmits there.",
+        "styles": {"std": "Standard"},
+        "bands": {
+            "160": _b("160 m", None, None, 10, 2.5),
+            "80": _b("80 m", None, None, 15, 2.5),
+            "60": _b("60 m", None, None, 1.5, 0.5),
+            "40": _b("40 m", None, None, 10, 2.5),
+            "30": _b("30 m", None, None, 5, 1),
+            "20": _b("20 m", None, None, 25, 5),
+            "17": _b("17 m", None, None, 10, 2.5),
+            "15": _b("15 m", None, None, 30, 10),
+            "12": _b("12 m", None, None, 10, 2.5),
+            "10": _b("10 m", None, None, 100, 20),
+            "6": _b("6 m", None, None, 100, 25),
+        },
+    },
 }
-BAND_ORDER = ["80", "40", "30", "20", "17", "15", "12", "10", "6"]
+BAND_ORDER = ["160", "80", "60", "40", "30", "20", "17", "15", "12", "10", "6"]
 
 
 def catalog() -> dict:
@@ -186,12 +217,18 @@ def catalog() -> dict:
 def _lowest(lo: int) -> int:
     """Lowest carrier in a band: the dial sits TONE_HZ below the carrier and
     has to be inside the band as well, or the radio refuses to transmit."""
-    return lo + int(TONE_HZ) + GRID_HZ
+    return -(-(lo + int(TONE_HZ) + GRID_HZ) // GRID_HZ) * GRID_HZ
+
+
+def _highest(hi: int) -> int:
+    """Highest carrier: EDGE_HZ inside the band, on the grid (60 m ends on odd
+    frequencies)."""
+    return (hi - EDGE_HZ) // GRID_HZ * GRID_HZ
 
 
 def coarse_points(lo: int, hi: int, step_khz: float) -> list[int]:
     """Carrier frequencies across the band, both ends included (inside EDGE_HZ)."""
-    a, b, step = _lowest(lo), hi - EDGE_HZ, int(step_khz * 1000)
+    a, b, step = _lowest(lo), _highest(hi), int(step_khz * 1000)
     n = max(1, round((b - a) / step))
     return sorted({int(round((a + (b - a) * i / n) / GRID_HZ)) * GRID_HZ for i in range(n + 1)})
 
@@ -199,7 +236,7 @@ def coarse_points(lo: int, hi: int, step_khz: float) -> list[int]:
 def fine_points(lo: int, hi: int, centre: int, coarse_khz: float, fine_khz: float,
                 done: set[int]) -> list[int]:
     """Steps of ``fine_khz`` one coarse step to either side of the dip."""
-    a, b, step = _lowest(lo), hi - EDGE_HZ, int(fine_khz * 1000)
+    a, b, step = _lowest(lo), _highest(hi), int(fine_khz * 1000)
     span = int(coarse_khz * 1000)
     out, f = [], centre - span
     while f <= centre + span:

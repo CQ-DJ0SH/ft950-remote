@@ -204,7 +204,9 @@ decoding, plus voice operation over WebRTC.
   - WebRTC buffers, logbook accounts, memories (with FT8/FT4 defaults)
   - **antenna measurement** for multiband verticals, with the data of the
     makers' manuals for Diamond CP-6AR (radials spread around or in one
-    direction), Hy-Gain AV-640 and Cushcraft R8: a 5 W carrier is stepped
+    direction), Hy-Gain AV-640 and Cushcraft R8, plus a generic antenna for
+    all bands from 160 m to 6 m (adjustment in percent of the element's
+    length): a 5 W carrier is stepped
     across each band with the radio's antenna tuner bypassed, about 0.4 s per
     step, and the SWR is read; one chart per band shows the curve, the
     resonance and the target (FT8, FT4, CW, SSB or a frequency of your own),

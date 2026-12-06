@@ -2503,6 +2503,11 @@ function antAdvice(b, r, spec) {
   const flat = r.flat;
   const step = spec.fine_khz * 1000;
   if (flat && r.swr_min <= 1.5 && t >= flat[0] - step && t <= flat[1] + step) return ["fits — leave as it is", "ok"];
+  if (ant.catalog.models[antPref.model].relative) {
+    // no maker's rate: a share of the element's length (length goes with 1 / frequency)
+    const pc = Math.abs(r.res_hz - t) / t * 100, how = r.res_hz < t ? "shorten" : "lengthen";
+    return [`${how} ${r.edge ? "> " : ""}${pc.toFixed(pc < 1 ? 2 : 1)} %`, r.edge ? "bad" : "do"];
+  }
   if (fixed) return ["fixed — nothing to adjust", ""];   // this band is set by the antenna's traps
   if (r.edge) {
     // the dip was not reached, so the amount is only a lower bound — and one

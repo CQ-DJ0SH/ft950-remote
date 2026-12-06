@@ -102,7 +102,8 @@ def test_sweep_points_stay_inside_the_band():
         for _model, band, spec in _specs():
             lo, hi = bands[band]
             coarse = A.coarse_points(lo, hi, spec["coarse_khz"])
-            assert coarse[0] == A._lowest(lo) and coarse[-1] == hi - A.EDGE_HZ
+            assert coarse[0] == A._lowest(lo) and coarse[-1] == A._highest(hi)
+            assert hi - A.EDGE_HZ - A.GRID_HZ < coarse[-1] <= hi - A.EDGE_HZ
             assert coarse[0] - A.TONE_HZ > lo            # the dial is inside the band too
             assert all(f % A.GRID_HZ == 0 for f in coarse)
             for centre in (coarse[0], coarse[len(coarse) // 2], coarse[-1]):
@@ -341,7 +342,8 @@ async def _holds(tmp_path):
 
 
 def test_every_antenna_is_complete():
-    assert set(A.MODELS) == {"cp6ar", "av640", "r8"}
+    assert set(A.MODELS) == {"cp6ar", "av640", "r8", "generic"}
+    assert set(A.MODELS["generic"]["bands"]) == set(A.BAND_ORDER)      # every band of the radio
     for key, m in A.MODELS.items():
         assert m["name"] and m["note"] and m["styles"]
         for band, spec in m["bands"].items():

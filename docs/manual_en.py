@@ -199,7 +199,8 @@ EN = [
     ("ul", [
         "Mouse wheel or drag on a digit of the LCD frequency.",
         "Frequency entry with ▲▼ (mic UP/DN), A⇄B and A→B.",
-        "BAND and MODE keys light up at once and confirm when the radio reports back.",
+        "BAND and MODE keys light up at once and confirm when the radio reports back. "
+        "The BAND keys carry the radio's MHz names, with the wavelength below (7 · 40 m).",
         "Shuttle next to BAND (◀ DOWN · TUNE · UP ▶): hold left of the centre to "
         "tune down, right to tune up; the further out, the bigger the steps (10 Hz, "
         "100 Hz, 1 kHz, 10 kHz) — the label shows the current step.",
@@ -898,6 +899,36 @@ EN = [
         "Changes show at once and are kept with SAVE. SAVE AS DEFAULT stores this "
         "browser's accent colours on the Pi as the default for every browser — a "
         "browser's own colours still win.",
+        "Antenna: measures where a trap vertical resonates on each band and says "
+        "by how much each band's radial has to be made shorter or longer. Data for "
+        "Diamond's CP-6AR is built in, for both ways of mounting the radials "
+        "(Spread around, One direction). MEASURE steps a 5 W carrier — the radio's "
+        "lowest power — across every ticked band, coarse first and then fine around "
+        "the dip, and reads the SWR at each step. The carrier is on only as long "
+        "as a reading takes, about 0.4 s per step; one band adds up to 8 to 17 "
+        "seconds of transmitting. The radio's antenna tuner is bypassed for the run, because "
+        "it would match the antenna and hide what the radials do; frequency, mode, "
+        "power and tuner are put back afterwards. The carrier is the TUNE tone in "
+        "DATA-U, so TUNE must give power. The run stays inside the band limits of "
+        "the frequency plan chosen under Appearance, does not start while Hunt or "
+        "the sequencer runs, and STOP or HALT ends it at once.",
+        "Antenna, target: TARGET picks where each band should resonate — FT8 or "
+        "FT4 (the dial frequency plus 1.5 kHz, where the signals are), CW or SSB "
+        "(the middle of the part used most; on 6 m the calling frequency), or "
+        "Custom with a kHz value per band in the table. It can be changed after a "
+        "run; the advice follows without measuring again.",
+        "Antenna, result: one chart per band shows SWR over frequency, with the "
+        "resonance, the target and the SWR 1.5 line; the previous run stays as a "
+        "dashed line, so the effect of a change is visible. The table gives "
+        "resonance, lowest SWR, the width at SWR 1.5, the offset from the target "
+        "and the advice: shorten or lengthen by so many mm. It is the offset times "
+        "the manual's rate (75/80 m 5 mm, 40 m 1 mm, 20 m 0.75 mm, 15 m 0.64 mm, "
+        "10 m 0.7 mm, 6 m 0.05 mm per kHz); a longer radial lowers the frequency. "
+        "If the dip lies beyond a band edge, the advice says so and gives a least "
+        "amount. Typical is the manual's starting length for the chosen mounting, "
+        "not a measurement. The values are approximate: the rates are the "
+        "manual's, and the radio's SWR meter is coarse below 1.3. Change the "
+        "radial in steps and measure again.",
         "Pi Hardware: load, temperature, memory, disk and a 24 h graph; below it the "
         "WSJT-X decoder (jt9) on its own — the last pass (CPU seconds, run time, "
         "parts), its memory (the parallel parts added up, peak) and the CPU of the "
@@ -913,6 +944,15 @@ EN = [
     ]),
     ("img", "manual/set-ft8.png", 120),
     ("img", "manual/set-appearance.png", 120),
+    ("img", "manual/set-antenna.png", 120),
+    ("p", "The Antenna tab after two runs with the radials in one direction: 20 m "
+          "resonates at 14 076.5 kHz with SWR 1.0 and fits FT8, so that radial stays "
+          "as it is. On 75/80 m the SWR falls all the way to the lower band edge: the "
+          "dip lies below 3500 kHz, the radial is too long, and the amount is given "
+          "as a least value. The dashed line there is the run before. The other "
+          "bands were not measured."),
+    ("p", "Manual EN / DE in the head of Settings opens this manual as a PDF, "
+          "served by the Pi itself, so it matches the version that is running."),
     ("p", "Every tab ends with the same bar: CLOSE, plus SAVE on General, FT8, Log, QSL and Appearance. "
           "On Audio changes apply at once, on Memories each row has its own WRITE, "
           "Pi Hardware is read only. While Settings is open, the animations behind it "

@@ -229,6 +229,13 @@ class QsoReq(BaseModel):
     to: list[Literal["wavelog", "qrz"]] = Field(default_factory=lambda: ["wavelog", "qrz"], min_length=1)
 
 
+class RadialMeasureReq(BaseModel):
+    model: str = Field(default="cp6ar", max_length=20)
+    style: str = Field(default="spread", max_length=20)
+    plan: str = Field(default="de", max_length=4)
+    bands: list[str] = Field(min_length=1, max_length=6)
+
+
 class TuneReq2(BaseModel):
     on: bool
     hz: float = Field(default=1500, ge=200, le=2900)

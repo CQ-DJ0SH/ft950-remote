@@ -2360,3 +2360,62 @@ input[type=range]:not(#pwr-big)::-moz-range-thumb{width:10px; height:18px; borde
 .wf-wrap.v3d.v3d-gl .w3-secs{display:block}
 .w3-secs span{position:absolute; transform:translate(0, -50%); font:600 9px var(--font-mono); padding:0 3px; border-radius:4px; background:#05060fcc; line-height:1.3}
 .w3-secs span{color:#b9c6e6}
+
+/* band keys: the wavelength in small type under the MHz name */
+#bands .sg{line-height:1.15}
+#bands .sg small{display:block; font:500 8.5px var(--font-ui); letter-spacing:.04em; opacity:.72; margin-top:1px}
+#bands{align-items:stretch}
+/* MODE row as tall as the BAND row with its two-line keys, the keys beside it too */
+.tuner-sel .seg .sg{min-height:36px}
+.tuner-sel .sel-row > .btn, .tuner-sel .ctcss select, .tuner-sel .ctcss .btn, .tuner-sel .shuttle{height:38px; box-sizing:border-box}
+
+/* Settings ▸ Antenna: radial measurement */
+.ant-head{display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap}
+.ant-head label{display:flex; flex-direction:column; gap:4px; font:600 10px var(--font-ui); letter-spacing:.1em; color:var(--text-dim)}
+.ant-head .ant-use{display:flex; align-items:center; gap:8px}
+.ant-head .ant-use .row-lbl{width:auto}
+.ant-head .spacer{flex:1}
+.ant-state{font-size:12px; color:var(--text-dim); align-self:center; font-variant-numeric:tabular-nums}
+.ant-state.bad{color:var(--tx)}
+.ant-note{margin:10px 0 12px; font-size:12px; line-height:1.45; color:var(--text-dim)}
+.ant-charts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.ant-chart{margin:0; padding:8px 8px 4px; background:var(--panel-2); border:1px solid var(--edge); border-radius:10px}
+.ant-chart.live{border-color:var(--amber)}
+.ant-chart figcaption{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; color:var(--text-dim); margin-bottom:2px}
+.ant-chart figcaption b{font:600 12px var(--font-ui); letter-spacing:.08em; color:var(--text)}
+.ant-chart figcaption span{font-variant-numeric:tabular-nums}
+.ant-chart svg{display:block; width:100%; height:auto}
+.ant-chart .grid{stroke:var(--edge); stroke-width:1}
+.ant-chart .lim{stroke:var(--ok); stroke-width:1; stroke-dasharray:2 3; opacity:.8}
+.ant-chart .ax, .ant-chart .none{fill:var(--text-dim); font:9px var(--font-ui)}
+.ant-chart .none{font-size:11px}
+.ant-chart .cur{fill:none; stroke:var(--amber); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.ant-chart .pt{fill:var(--amber); stroke:var(--panel-2); stroke-width:1}
+.ant-chart .prev{fill:none; stroke:var(--text-dim); stroke-width:1.5; stroke-dasharray:4 3; opacity:.7}
+.ant-chart .res{stroke:var(--amber); stroke-width:1; opacity:.55}
+.ant-chart .tgt{stroke:var(--cyan); stroke-width:1.5; stroke-dasharray:5 3}
+.ant-legend{display:flex; flex-wrap:wrap; gap:6px 16px; margin:8px 2px 12px; font-size:11px; color:var(--text-dim)}
+.ant-legend span{display:inline-flex; align-items:center; gap:6px}
+.ant-legend .k{display:inline-block; width:18px; height:0; border-top:2px solid var(--amber)}
+.ant-legend .k.prev{border-top:2px dashed var(--text-dim)}
+.ant-legend .k.res{border-top-width:1px; opacity:.6}
+.ant-legend .k.tgt{border-top:2px dashed var(--cyan)}
+.ant-legend .k.lim{border-top:1px dotted var(--ok)}
+.ant-table-wrap{overflow-x:auto}
+.ant-table{width:100%; border-collapse:collapse; font-size:12.5px}
+.ant-table th{font:600 10px var(--font-ui); letter-spacing:.08em; color:var(--text-dim); text-align:left; padding:5px 8px; border-bottom:1px solid var(--edge); white-space:nowrap}
+.ant-table td{padding:5px 8px; border-bottom:1px solid var(--edge); white-space:nowrap}
+.ant-table .n{text-align:right; font-variant-numeric:tabular-nums}
+.ant-table .ant-tgt{width:86px; text-align:right}
+.ant-table .ant-adv{white-space:normal; min-width:150px; color:var(--text-dim)}
+.ant-table .ant-adv.do{color:var(--text); font-weight:600}
+.ant-table .ant-adv.ok{color:var(--ok)}
+.ant-table .ant-adv.bad{color:var(--tx)}
+@media (max-width:760px){.ant-charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.ant-charts{grid-template-columns:1fr}}
+
+/* Settings head: links to the manuals served by this Pi */
+.set-manual{display:inline-flex; align-items:center; gap:6px; font:600 10px var(--font-ui); letter-spacing:.1em; color:var(--text-dim)}
+.set-manual a{padding:3px 8px; border:1px solid var(--edge-hi); border-radius:6px; color:var(--cyan); text-decoration:none}
+@media (hover:hover){.set-manual a:hover{border-color:var(--cyan)}}
+.ant-chart .none{paint-order:stroke; stroke:var(--panel-2); stroke-width:5px; stroke-linejoin:round}   /* the target line runs behind the words */

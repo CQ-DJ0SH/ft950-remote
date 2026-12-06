@@ -218,7 +218,8 @@ DE = [
         "Mausrad oder Ziehen an einer Ziffer der LCD-Frequenz.",
         "Frequenzeingabe mit ▲▼ (UP/DN am Mikrofon), A⇄B und A→B.",
         "Die BAND- und MODE-Tasten leuchten sofort auf und bestätigen, sobald das "
-        "Funkgerät zurückmeldet.",
+        "Funkgerät zurückmeldet. Die BAND-Tasten tragen die MHz-Namen des Funkgeräts, "
+        "darunter steht die Wellenlänge (7 · 40 m).",
         "Shuttle neben BAND (◀ DOWN · TUNE · UP ▶): links der Mitte halten stimmt "
         "abwärts, rechts aufwärts; je weiter außen, desto größer die Schritte (10 Hz, "
         "100 Hz, 1 kHz, 10 kHz) — die Beschriftung zeigt den aktuellen Schritt.",
@@ -981,6 +982,41 @@ DE = [
         "Frequenzplan. Änderungen wirken sofort und bleiben mit SAVE. SAVE AS DEFAULT "
         "legt die Akzentfarben dieses Browsers auf dem Pi als Standard für jeden "
         "Browser ab — eigene Farben eines Browsers gehen weiter vor.",
+        "Antenna: misst, wo eine Trap-Vertikalantenne auf jedem Band resonant ist, "
+        "und nennt, um wie viel das Radial des Bandes kürzer oder länger werden "
+        "muss. Die Daten der Diamond CP-6AR sind hinterlegt, für beide "
+        "Radialanordnungen (Spread around = rundum, One direction = in eine "
+        "Richtung). MEASURE führt einen Träger mit 5 W — der kleinsten Leistung "
+        "des Funkgeräts — in Schritten über jedes angehakte Band, erst grob, dann "
+        "fein um die Senke, und liest bei jedem Schritt das SWR. Der Träger steht "
+        "nur so lange, wie eine Ablesung dauert, etwa 0,4 s je Schritt; ein Band "
+        "kommt auf 8 bis 17 Sekunden Sendezeit. Der Antennentuner des Funkgeräts ist für "
+        "den Lauf überbrückt, denn er würde die Antenne anpassen und verdecken, "
+        "was die Radials tun; Frequenz, Betriebsart, Leistung und Tuner werden "
+        "danach zurückgestellt. Der Träger ist der TUNE-Ton in DATA-U, TUNE muss "
+        "also Leistung liefern. Der Lauf bleibt innerhalb der Bandgrenzen des unter "
+        "Appearance gewählten Frequenzplans, startet nicht, solange Hunt oder die "
+        "Ablaufsteuerung läuft, und endet mit STOP oder HALT sofort.",
+        "Antenna, Ziel: TARGET legt fest, wo jedes Band resonant sein soll — FT8 "
+        "oder FT4 (die Dial-Frequenz plus 1,5 kHz, dort liegen die Signale), CW "
+        "oder SSB (die Mitte des meistgenutzten Bereichs; auf 6 m die "
+        "Anruffrequenz) oder Custom mit einem kHz-Wert je Band in der Tabelle. "
+        "Das Ziel lässt sich nach einem Lauf ändern; die Empfehlung folgt ohne "
+        "neue Messung.",
+        "Antenna, Ergebnis: Je Band zeigt ein Diagramm das SWR über der Frequenz, "
+        "mit Resonanz, Ziel und der Linie SWR 1,5; der vorige Lauf bleibt als "
+        "gestrichelte Linie stehen, so ist die Wirkung einer Änderung sichtbar. "
+        "Die Tabelle nennt Resonanz, kleinstes SWR, die Breite bei SWR 1,5, die "
+        "Abweichung vom Ziel und die Empfehlung: um so viele mm kürzen (shorten) "
+        "oder verlängern (lengthen). Sie ist die Abweichung mal dem Wert aus dem "
+        "Handbuch der Antenne (75/80 m 5 mm, 40 m 1 mm, 20 m 0,75 mm, 15 m "
+        "0,64 mm, 10 m 0,7 mm, 6 m 0,05 mm je kHz); ein längeres Radial senkt die "
+        "Frequenz. Liegt die Senke jenseits einer Bandgrenze, sagt die Empfehlung "
+        "das und nennt einen Mindestwert. Typical ist die Ausgangslänge aus dem "
+        "Handbuch für die gewählte Anordnung, kein Messwert. Die Werte sind "
+        "Näherungen: Die mm-Werte stammen aus dem Handbuch, und das SWR-Meter des "
+        "Funkgeräts ist unter 1,3 grob. Das Radial in Schritten ändern und neu "
+        "messen.",
         "Pi Hardware: Last, Temperatur, Arbeitsspeicher, Datenträger und ein "
         "24-h-Verlauf; darunter der WSJT-X-Decoder (jt9) für sich — der letzte "
         "Durchlauf (CPU-Sekunden, Laufzeit, Teile), sein Speicher (die parallelen "
@@ -998,6 +1034,15 @@ DE = [
     ]),
     ("img", "manual/set-ft8.png", 120),
     ("img", "manual/set-appearance.png", 120),
+    ("img", "manual/set-antenna.png", 120),
+    ("p", "Der Reiter Antenna nach zwei Läufen mit den Radials in eine Richtung: "
+          "20 m ist bei 14 076,5 kHz mit SWR 1,0 resonant und passt für FT8, dieses "
+          "Radial bleibt also, wie es ist. Auf 75/80 m fällt das SWR bis zur unteren "
+          "Bandgrenze: Die Senke liegt unter 3500 kHz, das Radial ist zu lang, und "
+          "der Betrag ist als Mindestwert angegeben. Die gestrichelte Linie dort ist "
+          "der Lauf davor. Die übrigen Bänder wurden nicht gemessen."),
+    ("p", "Manual EN / DE im Kopf von Settings öffnet dieses Handbuch als PDF, "
+          "vom Pi selbst ausgeliefert — es passt also zur laufenden Version."),
     ("p", "Jeder Reiter endet mit derselben Leiste: CLOSE, bei General, FT8, Log, "
           "QSL und Appearance dazu SAVE. Unter Audio wirken Änderungen sofort, unter Memories hat jede "
           "Zeile ihr eigenes WRITE, Pi Hardware ist nur zur Ansicht. Solange Settings "

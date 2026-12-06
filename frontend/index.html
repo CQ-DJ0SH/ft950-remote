@@ -813,6 +813,8 @@
     <div class="settings-head">
       <h3 id="set-title">Settings</h3>
       <span class="app-ver" id="app-ver"></span>
+      <span class="set-manual" title="The manual of this version, from this Pi (PDF, opens in a new tab)">Manual
+        <a href="/manual/en" target="_blank" rel="noopener">EN</a><a href="/manual/de" target="_blank" rel="noopener">DE</a></span>
       <button id="set-close" class="set-x" title="Close" aria-label="Close">✕</button>
     </div>
     <div class="tabs" role="tablist">
@@ -823,6 +825,7 @@
       <button class="tab" data-tab="qsl" role="tab">QSL</button>
       <button class="tab" data-tab="memories" role="tab">Memories</button>
       <button class="tab" data-tab="appearance" role="tab">Appearance</button>
+      <button class="tab" data-tab="antenna" role="tab">Antenna</button>
       <button class="tab" data-tab="hardware" role="tab">Pi Hardware</button>
     </div>
 
@@ -1183,6 +1186,31 @@
     </section>
 
     <!-- PI HARDWARE -->
+    <!-- ANTENNA: radial measurement -->
+    <section class="tab-pane" data-pane="antenna">
+      <div class="ant-head">
+        <label title="The antenna whose radial data (mm per kHz, typical lengths) is used">Antenna<select id="ant-model"></select></label>
+        <label title="How the radials are mounted. The manual gives different typical lengths for the two; the change per kHz is the same.">Radials<select id="ant-style"></select></label>
+        <div class="ant-use" title="Where each band should resonate. FT8/FT4: the dial frequency plus 1.5 kHz, where the signals are. CW/SSB: the middle of the part used most; on 6 m the calling frequency. Custom: the kHz values typed into the table.">
+          <span class="row-lbl">TARGET</span><div class="seg" id="ant-use"></div></div>
+        <span class="spacer"></span>
+        <span class="ant-state" id="ant-state"></span>
+        <button class="btn-primary" id="ant-go" type="button" title="Start the measurement: a carrier of the lowest power is stepped across each ticked band, the radio's antenna tuner is bypassed for the run. Frequency, mode, power and tuner are put back afterwards.">MEASURE</button>
+      </div>
+      <p class="ant-note" id="ant-note"></p>
+      <div class="ant-charts" id="ant-charts"></div>
+      <div class="ant-legend" aria-hidden="true">
+        <span><i class="k cur"></i>measured</span><span><i class="k prev"></i>previous run</span>
+        <span><i class="k res"></i>resonance</span><span><i class="k tgt"></i>target</span><span><i class="k lim"></i>SWR 1.5</span>
+      </div>
+      <div class="ant-table-wrap">
+        <table class="ant-table">
+          <thead><tr><th></th><th>Band</th><th class="n">Target kHz</th><th class="n">Resonance kHz</th><th class="n">SWR</th><th class="n" title="Width of the range with SWR 1.5 or better">≤ 1.5</th><th class="n" title="Resonance minus target">Offset kHz</th><th>Radial</th><th class="n" title="The manual's typical adjustment length for this radial arrangement — a starting value, not a measurement">Typical</th></tr></thead>
+          <tbody id="ant-body"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="tab-pane" data-pane="hardware">
       <dl class="info-grid">
         <dt>Model</dt><dd id="sys-model">—</dd>

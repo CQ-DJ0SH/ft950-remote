@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import menus as exmenus
-from . import dec_history, mixer, runtime, sys_history, system_info
+from . import antenna as radial_meter, dec_history, mixer, runtime, sys_history, system_info
 from .logbook import LogBook, LogError, band_for_hz
 from . import qsl as qslcard
 from .tx import Transmitter
@@ -41,7 +41,7 @@ from .config import APP_VERSION, settings
 from .digi import DECODERS as DIGI_DECODERS, MODES as DIGI_MODES, DigiService, decoder_available, decoder_config, decoder_tag
 from .ft950 import (AGC_SET, ATT, BANDS, MODES, PREAMP, ROOF_SET, WIDTHS,
                     FT950Error, width_column)
-from .models import (AccentDefaultsReq, UiPrefsReq, MfskSendReq, JttySendReq, QslConfigReq, QslPreviewReq, QslSendReq, RttySendReq, zero_call, CwSendReq, CwSpeedReq, CtcssReq, SeqAutoReq, PowerSwitchReq, HackRFConfig, RxLevelReq, MemoryWriteReq, AntennaReq, TunerReq, BandReq, DeviceReq, DigiConfigReq, FrequencyReq,
+from .models import (RadialMeasureReq, AccentDefaultsReq, UiPrefsReq, MfskSendReq, JttySendReq, QslConfigReq, QslPreviewReq, QslSendReq, RttySendReq, zero_call, CwSendReq, CwSpeedReq, CtcssReq, SeqAutoReq, PowerSwitchReq, HackRFConfig, RxLevelReq, MemoryWriteReq, AntennaReq, TunerReq, BandReq, DeviceReq, DigiConfigReq, FrequencyReq,
                      ClarReq, ContourReq, IfShiftReq, LevelReq, NotchReq, LogConfigReq, MemoryReq, MenuResetReq,
                      MenuSetReq, ModeReq,
                      NameReq, OnOffReq, PercentReq, PowerReq, PttReq, QsoReq,
@@ -1098,6 +1098,43 @@ async def ws_audio(ws: WebSocket) -> None:
     await _stream(ws, audio_manager)
 
 
+# -- antenna: radial measurement ----------------------------------------------
+def _radial_blocked() -> Optional[str]:
+    if sequencer.hunt:
+        return "Auto Hunt is on — switch it off first"
+    if sequencer.kind:
+        return "The FT8/FT4 sequencer is running — stop it first"
+    if tx.state["active"]:
+        return "A transmission is running"
+    return None
+
+
+radials = radial_meter.RadialMeter(
+    lambda: service.status, service.run, lambda: service.radio,
+    lambda hz, seconds: tx.tune(hz, seconds), tx.stop,
+    store=Path(settings.digi_data_dir).parent / "antenna.json", blocked=_radial_blocked)
+
+
+@app.get("/api/antenna")
+async def antenna_status() -> dict:
+    return {**radials.status(), "catalog": radial_meter.catalog()}
+
+
+@app.post("/api/antenna/measure")
+async def antenna_measure(req: RadialMeasureReq) -> dict:
+    """Radial measurement: a carrier of the lowest power stepped across each
+    band, tuner bypassed. Transmits — started by the operator only."""
+    try:
+        return radials.start(req.model, req.style, req.plan, req.bands)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/antenna/stop")
+async def antenna_stop() -> dict:
+    return await radials.stop()
+
+
 # -- transmit: TUNE ----------------------------------------------------------
 @app.exception_handler(RuntimeError)
 async def runtime_error(_: Request, exc: RuntimeError) -> JSONResponse:
@@ -1136,6 +1173,7 @@ async def tx_halt() -> dict:
     if sequencer.hunt:
         await sequencer.set_hunt(False)
     await sequencer.halt()
+    await radials.stop()                     # a radial measurement too
     return await tx.stop()
 
 
@@ -2025,6 +2063,21 @@ async def ca_cert():
         return JSONResponse(status_code=404, content={"detail": "no CA certificate on this Pi"})
     return FileResponse(CA_CERT, media_type="application/x-x509-ca-cert",
                         filename="ft950-remote-ca.crt")
+
+
+# The manuals as built by docs/gen_docs.py, straight from this Pi: they match
+# the version that is running here.
+MANUALS = {"en": "Manual-EN.pdf", "de": "Handbuch-DE.pdf"}
+
+
+@app.get("/manual/{lang}")
+async def manual(lang: str):
+    name = MANUALS.get(lang.lower().removesuffix(".pdf"))
+    f = FRONTEND.parent / "docs" / name if name else None
+    if not f or not f.is_file():
+        return JSONResponse(status_code=404, content={"detail": "no such manual on this Pi"})
+    return FileResponse(f, media_type="application/pdf", content_disposition_type="inline",
+                        filename=name)
 
 
 # PTT is intentionally absent until the audio bridge and the backend

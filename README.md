@@ -6,18 +6,23 @@ hamlib and runs CAT at **38400 Bd**. The focus is **FT8/FT4** with strong
 decoding, plus voice operation over WebRTC.
 
 ![VFO, PTT and audio panels](docs/screenshots/vfo.png)
+
 *VFO, PTT and audio panels: the LCD with meters and signal path, band and mode keys, receive chain, PTT with memories, and the WebRTC audio controls.*
 
 ![DIGI panel: FT8 decodes, sessions and waterfall](docs/screenshots/digi.png)
+
 *DIGI panel: FT8/FT4 decodes, own messages, sessions and the waterfall with the transmit and receive windows.*
 
 ![3D waterfall: the FT8 band in perspective, a receive period behind and the own transmission in the upright TX window in front](docs/screenshots/wf3d.png)
+
 *3D waterfall: the FT8 band in perspective, a receive period behind and the own transmission in the upright TX window in front.*
 
 ![Globe popup: the stations heard on a turning hologram globe, with the table beside it](docs/screenshots/globe.jpg)
+
 *Globe popup: the stations heard on a turning globe, with the table beside it.*
 
 ![Antenna measurement: SWR over frequency per band, with the resonance, the target and what to change on each band (here a Diamond CP-6AR)](docs/manual/set-antenna.png)
+
 *Settings ▸ Antenna: SWR over frequency per band with the resonance and the target, and what to change on each band (here a Diamond CP-6AR after runs on 80, 20 and 10 m).*
 
 ## Features

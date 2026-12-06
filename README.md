@@ -15,7 +15,7 @@ decoding, plus voice operation over WebRTC.
 
 ![QSL card by e-mail: a picture with the QSO data drawn on it (sample picture)](docs/screenshots/qsl-card.jpg)
 
-![Radial measurement: SWR over frequency per band, with the resonance, the target and the length to change on each radial](docs/manual/set-antenna.png)
+![Antenna measurement: SWR over frequency per band, with the resonance, the target and what to change on each band (here a Diamond CP-6AR)](docs/manual/set-antenna.png)
 
 ## Features
 
@@ -191,13 +191,13 @@ decoding, plus voice operation over WebRTC.
   - the FT-950's audio menus with saved defaults, FT8 TX drive, voice TX
     processing
   - WebRTC buffers, logbook accounts, memories (with FT8/FT4 defaults)
-  - **radial measurement** for a trap vertical (data for Diamond's CP-6AR,
-    radials spread around or in one direction): a 5 W carrier is stepped
+  - **antenna measurement** for multiband verticals, with the data of the
+    makers' manuals for Diamond CP-6AR (radials spread around or in one
+    direction), Hy-Gain AV-640 and Cushcraft R8: a 5 W carrier is stepped
     across each band with the radio's antenna tuner bypassed, about 0.4 s per
     step, and the SWR is read; one chart per band shows the curve, the
     resonance and the target (FT8, FT4, CW, SSB or a frequency of your own),
-    and a table says by how many mm each radial has to be made shorter or
-    longer. The previous run stays in the chart for comparison
+    and a table says which part to change on each band and by how many mm. The previous run stays in the chart for comparison
   - the manual of the running version as a PDF, in English and German, from
     the head of the dialog
   - Pi hardware graphs, and the WSJT-X decoder's CPU time and memory (table

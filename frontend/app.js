@@ -2441,7 +2441,10 @@ let ant = null;                                    // last /api/antenna answer
 let antAdopted = false;                            // antenna/arrangement taken from the stored run once
 const antPref = Object.assign({ model: "cp6ar", style: "spread", use: "ft8", targets: {}, bands: null },
   store.get("antenna", {}));
-const antSave = () => store.set("antenna", antPref);
+// Which bands a run transmits on is chosen anew every time: nothing is ticked
+// when the page loads, and the choice is not stored.
+antPref.bands = [];
+const antSave = () => store.set("antenna", { ...antPref, bands: undefined });
 const antModel = () => ant.catalog.models[antPref.model] || Object.values(ant.catalog.models)[0];
 const antPlan = () => (ant.catalog.plans[afuPlan] ? afuPlan : "de");
 // wanted frequency of a band in kHz: the chosen use, or the typed value
@@ -2465,7 +2468,6 @@ async function loadAntenna() {
   if (!cat.models[antPref.model]) antPref.model = Object.keys(cat.models)[0];
   const m = antModel();
   if (!m.styles[antPref.style]) antPref.style = Object.keys(m.styles)[0];
-  if (!antPref.bands) antPref.bands = cat.band_order.filter((b) => m.bands[b]);
   const fill = (el, items, val) => { el.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); el.value = val; };
   fill($("ant-model"), Object.entries(cat.models).map(([k, v]) => [k, v.name]), antPref.model);
   fill($("ant-style"), Object.entries(m.styles), antPref.style);
@@ -2490,17 +2492,26 @@ async function pollAntenna() {
 function antAdvice(b, r, spec) {
   if (!r) return ["—", ""];
   if (r.res_hz == null) return r.error ? [r.error, "bad"] : [ant.running ? "measuring …" : "—", ""];   // not analysed yet
-  const t = antTarget(b) * 1000, mm = (r.res_hz - t) / 1000 * spec.mm_per_khz;
+  const t = antTarget(b) * 1000, fixed = spec.mm_per_khz == null;
+  const mm = fixed ? 0 : (r.res_hz - t) / 1000 * spec.mm_per_khz;
+  // The meter cannot tell SWR values below about 1.1 apart: a good antenna
+  // shows a flat bottom, and a target inside it is as good as on the dip.
+  if (!r.flat) {                                   // runs stored before "flat" existed
+    const ok = r.points.filter((p) => p.ok && p.swr <= r.swr_min + 0.005);
+    r.flat = ok.length ? [ok[0].hz, ok[ok.length - 1].hz] : null;
+  }
+  const flat = r.flat;
+  const step = spec.fine_khz * 1000;
+  if (flat && r.swr_min <= 1.5 && t >= flat[0] - step && t <= flat[1] + step) return ["fits — leave as it is", "ok"];
+  if (fixed) return ["fixed — nothing to adjust", ""];   // this band is set by the antenna's traps
   if (r.edge) {
-    const lim = antKhz(r.edge === "low" ? r.lo : r.hi, 0);
     // the dip was not reached, so the amount is only a lower bound — and one
     // beyond half the radial's typical length is no trimming job any more
-    const much = Math.abs(mm) > spec.typical[antPref.style] / 2;
-    return [`resonance ${r.edge === "low" ? "below" : "above"} ${lim} kHz — ${mm < 0 ? "shorten" : "lengthen"} by more than ${Math.abs(Math.round(mm))} mm`
-      + (much ? "; that is more than trimming: check the radial, its mounting and the surroundings" : ""), "bad"];
+    const typ = (spec.typical || {})[antPref.style], much = typ && Math.abs(mm) > typ / 2;
+    // the Resonance column already says "< 3500": only the amount here
+    return [`${spec.part}: ${mm < 0 ? "shorten" : "lengthen"} > ${Math.abs(Math.round(mm))} mm` + (much ? " · check it" : ""), "bad"];
   }
-  if (Math.abs(r.res_hz - t) <= spec.fine_khz * 1000) return ["fits — leave as it is", "ok"];
-  return [`${mm < 0 ? "shorten" : "lengthen"} by ${Math.abs(mm) < 10 ? Math.abs(mm).toFixed(1) : Math.abs(Math.round(mm))} mm`, "do"];
+  return [`${spec.part}: ${mm < 0 ? "shorten" : "lengthen"} ${Math.abs(mm) < 10 ? Math.abs(mm).toFixed(1) : Math.abs(Math.round(mm))} mm`, "do"];
 }
 
 function antChart(b, spec, r, prev, lo, hi) {
@@ -2538,12 +2549,16 @@ function renderAntenna() {
   const bands = cat.band_order.filter((b) => m.bands[b]);
   segSet($("ant-use"), antPref.use);
   const run = ant.running;
-  $("ant-go").textContent = run ? "STOP" : "MEASURE";
-  $("ant-go").className = run ? "btn-danger" : "btn-primary";
+  // nothing ticked: the button asks for a band instead of offering a run
+  const none = !run && !bands.some((b) => antPref.bands.includes(b));
+  $("ant-go").textContent = run ? "STOP" : none ? "SELECT BAND" : "MEASURE";
+  $("ant-go").className = run ? "btn-danger" : none ? "btn-primary idle" : "btn-primary";
   for (const id of ["ant-model", "ant-style"]) $(id).disabled = run;
+  $("ant-style").parentElement.hidden = Object.keys(m.styles).length < 2;   // one arrangement: nothing to choose
   const lbl = run && ant.band ? m.bands[ant.band].label : "";
   $("ant-state").textContent = run ? `${lbl} · ${ant.note || ""} ${ant.done}/${ant.total}`
-    : ant.error ? ant.error : mine && res.at ? `measured ${new Date(res.at * 1000).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}` : "";
+    : ant.error ? ant.error : mine && res.at ? new Date(res.at * 1000).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "";
+  $("ant-state").title = run ? "" : ant.error ? ant.error : "Time of the last measurement";   // an error may be cut short: in full here
   $("ant-state").classList.toggle("bad", !run && !!ant.error);
   $("ant-note").textContent = `${m.note} The run transmits a ${cat.power_w} W carrier in short steps across each ticked band, with the radio's antenna tuner bypassed, and stays inside the band limits of the frequency plan (${(FREQ_PLANS[antPlan()] || FREQ_PLANS.de).name}).`;
   $("ant-charts").innerHTML = bands.map((b) => {
@@ -2559,14 +2574,16 @@ function renderAntenna() {
     return `<tr data-b="${b}"><td><input type="checkbox" class="ant-on" ${antPref.bands.includes(b) ? "checked" : ""} ${run ? "disabled" : ""} title="Measure this band"></td>`
       + `<td>${esc(spec.label)}</td>`
       + `<td class="n"><input type="number" class="ant-tgt" step="0.5" value="${antTarget(b)}" ${custom && !run ? "" : "disabled"} title="${custom ? "Wanted resonant frequency in kHz" : "Choose Custom to type a frequency"}"></td>`
-      + `<td class="n">${has ? (r.edge ? (r.edge === "low" ? "&lt; " : "&gt; ") + antKhz(r.edge === "low" ? r.lo : r.hi, 0) : antKhz(r.res_hz)) : "—"}</td>`
+      + `<td class="n"${has && r.edge && cls === "ok" ? ' title="Lowest SWR over this whole range, up to the band edge: the meter cannot place the dip more exactly"' : ""}>${has ? (r.edge
+        ? (cls === "ok" && r.flat ? `${antKhz(r.flat[0], 0)} – ${antKhz(r.flat[1], 0)}` : (r.edge === "low" ? "&lt; " : "&gt; ") + antKhz(r.edge === "low" ? r.lo : r.hi, 0))
+        : antKhz(r.res_hz)) : "—"}</td>`
       + `<td class="n">${r && r.swr_min != null ? r.swr_min.toFixed(2) : "—"}</td><td class="n">${bw}</td>`
       + `<td class="n">${has && !r.edge ? (off > 0 ? "+" : "") + off.toFixed(1) : "—"}</td>`
-      + `<td class="ant-adv ${cls}">${esc(text)}</td><td class="n">${spec.typical[antPref.style]} mm</td></tr>`;
+      + `<td class="ant-adv ${cls}">${esc(text)}</td><td class="n">${spec.typical && spec.typical[antPref.style] ? spec.typical[antPref.style] + " mm" : "—"}</td></tr>`;
   }).join("");
 }
 
-$("ant-model").onchange = (e) => { antPref.model = e.target.value; antPref.bands = null; antSave(); loadAntenna(); };
+$("ant-model").onchange = (e) => { antPref.model = e.target.value; antPref.bands = []; antSave(); loadAntenna(); };   // antAdopted stays set: the choice is the user's now
 $("ant-style").onchange = (e) => { antPref.style = e.target.value; antSave(); renderAntenna(); };
 $("ant-body").addEventListener("change", (e) => {
   const b = e.target.closest("tr").dataset.b;
@@ -2586,7 +2603,7 @@ $("ant-go").onclick = async () => {
   try {
     if (ant.running) { ant = { ...ant, ...(await api("/api/antenna/stop", {})) }; renderAntenna(); return; }
     const m = antModel(), bands = ant.catalog.band_order.filter((b) => antPref.bands.includes(b) && m.bands[b]);
-    if (!bands.length) { toast("Tick at least one band", "error"); return; }
+    if (!bands.length) { toast("Select a band first: tick it in the table", true); return; }
     const ok = await ask(`The radio will transmit a ${ant.catalog.power_w} W carrier in short steps on ${bands.map((b) => m.bands[b].label).join(", ")}, with its antenna tuner bypassed. This takes about ${Math.max(1, Math.round(bands.length * 0.4))} to ${Math.max(1, Math.round(bands.length * 0.8))} minutes, each step keyed for about 0.4 s. Is the ${m.name} connected to the selected antenna socket, and nothing else that must not see a carrier?`,
       { title: "Start the radial measurement", yes: "Transmit and measure" });
     if (!ok) return;

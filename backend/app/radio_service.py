@@ -81,6 +81,9 @@ class RadioService:
         self._fails = 0
 
     # -- lifecycle ---------------------------------------------------------
+    hold_poll = False     # no status reads at all (radial measurement, carrier on)
+    hold_slow = False     # no slow chain reads (~25 queries) between its steps
+
     async def start(self) -> None:
         self._task = asyncio.create_task(self._poll_loop())
 
@@ -119,10 +122,15 @@ class RadioService:
                     await self._offline(exc)
                     await self._sleep(settings.reconnect_interval)
                     continue
+            if self.hold_poll:
+                # a measurement owns the serial line: its meter readings must
+                # not queue behind a status read while the carrier is on
+                await self._sleep(settings.fast_interval)
+                continue
             try:
                 fast = await asyncio.to_thread(self.radio.read_fast)
                 now = time.monotonic()
-                if (self._force_slow.is_set()
+                if not self.hold_slow and (self._force_slow.is_set()
                         or now - self._last_slow >= settings.slow_interval):
                     self._force_slow.clear()
                     # frequency/mode first: the slow chain read (~25 queries)

@@ -900,9 +900,13 @@ EN = [
         "browser's accent colours on the Pi as the default for every browser — a "
         "browser's own colours still win.",
         "Antenna: measures where a trap vertical resonates on each band and says "
-        "by how much each band's radial has to be made shorter or longer. Data for "
-        "Diamond's CP-6AR is built in, for both ways of mounting the radials "
-        "(Spread around, One direction). MEASURE steps a 5 W carrier — the radio's "
+        "by how much the part that sets each band has to be made shorter or longer. "
+        "Three antennas are built in, each with the data of its manual: Diamond "
+        "CP-6AR (one radial per band, for both ways of mounting the radials — "
+        "Spread around, One direction), Hy-Gain AV-640 (40 m with tube L40; 30, 20 "
+        "and 15 m with one spoke of the capacity hat; 17, 12, 10 and 6 m with the "
+        "stub) and Cushcraft R8 (40 m with tube BH, 6 m with stub SB; its other "
+        "six bands are fixed by the traps and are only measured). MEASURE steps a 5 W carrier — the radio's "
         "lowest power — across every ticked band, coarse first and then fine around "
         "the dip, and reads the SWR at each step. The carrier is on only as long "
         "as a reading takes, about 0.4 s per step; one band adds up to 8 to 17 "
@@ -922,8 +926,12 @@ EN = [
         "dashed line, so the effect of a change is visible. The table gives "
         "resonance, lowest SWR, the width at SWR 1.5, the offset from the target "
         "and the advice: shorten or lengthen by so many mm. It is the offset times "
-        "the manual's rate (75/80 m 5 mm, 40 m 1 mm, 20 m 0.75 mm, 15 m 0.64 mm, "
-        "10 m 0.7 mm, 6 m 0.05 mm per kHz); a longer radial lowers the frequency. "
+        "the manual's rate (CP-6AR: 75/80 m 5 mm, 40 m 1 mm, 20 m 0.75 mm, 15 m "
+        "0.64 mm, 10 m 0.7 mm, 6 m 0.05 mm per kHz; AV-640: from 17 kHz per inch "
+        "on 40 m to 300 kHz per half inch on 6 m; R8: worked out from its tune "
+        "charts, about 1.4 mm per kHz on 40 m); a longer part lowers the frequency. "
+        "Where the SWR is at its lowest over a range (the meter shows 1.0 below "
+        "about 1.1), a target inside that range counts as fitting. "
         "If the dip lies beyond a band edge, the advice says so and gives a least "
         "amount. Typical is the manual's starting length for the chosen mounting, "
         "not a measurement. The values are approximate: the rates are the "
@@ -945,12 +953,16 @@ EN = [
     ("img", "manual/set-ft8.png", 120),
     ("img", "manual/set-appearance.png", 120),
     ("img", "manual/set-antenna.png", 120),
-    ("p", "The Antenna tab after two runs with the radials in one direction: 20 m "
-          "resonates at 14 076.5 kHz with SWR 1.0 and fits FT8, so that radial stays "
-          "as it is. On 75/80 m the SWR falls all the way to the lower band edge: the "
-          "dip lies below 3500 kHz, the radial is too long, and the amount is given "
-          "as a least value. The dashed line there is the run before. The other "
-          "bands were not measured."),
+    ("p", "The Antenna tab after runs on three bands with a CP-6AR, radials in one "
+          "direction, target FT8. 20 m resonates at 14 076.5 kHz with SWR 1.0 and fits. "
+          "10 m shows SWR 1.0 from the lower band edge up to 28 082 kHz; the FT8 "
+          "frequency lies inside that range, so it fits as well. On 75/80 m the SWR "
+          "falls all the way to the lower band edge: the dip lies below 3500 kHz, the "
+          "radial is too long, and the amount is given as a least value. The dashed "
+          "line there is the run before. The other bands were not measured."),
+    ("p", "No band is ticked when the page loads, and the button reads SELECT BAND "
+          "until one is: a run only transmits on the bands ticked for it. The curves "
+          "of earlier runs stay, they are kept on the Pi."),
     ("p", "Manual EN / DE in the head of Settings opens this manual as a PDF, "
           "served by the Pi itself, so it matches the version that is running."),
     ("p", "Every tab ends with the same bar: CLOSE, plus SAVE on General, FT8, Log, QSL and Appearance. "

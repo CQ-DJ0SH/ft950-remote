@@ -64,57 +64,116 @@ def watts_of(raw: float) -> float:
 # Band limits per frequency plan (Hz) — the sweep never leaves them.
 PLANS: dict[str, dict[str, tuple[int, int]]] = {
     "de": {"80": (3_500_000, 3_800_000), "40": (7_000_000, 7_200_000),
-           "20": (14_000_000, 14_350_000), "15": (21_000_000, 21_450_000),
-           "10": (28_000_000, 29_700_000), "6": (50_030_000, 51_000_000)},
+           "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
+           "15": (21_000_000, 21_450_000),
+           "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_030_000, 51_000_000)},
     "r1": {"80": (3_500_000, 3_800_000), "40": (7_000_000, 7_200_000),
-           "20": (14_000_000, 14_350_000), "15": (21_000_000, 21_450_000),
-           "10": (28_000_000, 29_700_000), "6": (50_000_000, 52_000_000)},
+           "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
+           "15": (21_000_000, 21_450_000),
+           "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_000_000, 52_000_000)},
     "r2": {"80": (3_500_000, 4_000_000), "40": (7_000_000, 7_300_000),
-           "20": (14_000_000, 14_350_000), "15": (21_000_000, 21_450_000),
-           "10": (28_000_000, 29_700_000), "6": (50_000_000, 54_000_000)},
+           "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
+           "15": (21_000_000, 21_450_000),
+           "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_000_000, 54_000_000)},
     "r3": {"80": (3_500_000, 3_900_000), "40": (7_000_000, 7_300_000),
-           "20": (14_000_000, 14_350_000), "15": (21_000_000, 21_450_000),
-           "10": (28_000_000, 29_700_000), "6": (50_000_000, 54_000_000)},
+           "30": (10_100_000, 10_150_000), "20": (14_000_000, 14_350_000), "17": (18_068_000, 18_168_000),
+           "15": (21_000_000, 21_450_000),
+           "12": (24_890_000, 24_990_000), "10": (28_000_000, 29_700_000), "6": (50_000_000, 54_000_000)},
 }
 
 # Wanted frequency per band and use, kHz. FT8/FT4: the dial frequency plus the
 # 1.5 kHz the signals sit above it. CW and SSB: the middle of what is used most
 # (Region 1 band plan); on 6 m the calling frequencies.
 TARGETS: dict[str, dict[str, float]] = {
-    "ft8": {"80": 3574.5, "40": 7075.5, "20": 14075.5, "15": 21075.5, "10": 28075.5, "6": 50314.5},
-    "ft4": {"80": 3576.5, "40": 7049.0, "20": 14081.5, "15": 21141.5, "10": 28181.5, "6": 50319.5},
-    "cw": {"80": 3535.0, "40": 7020.0, "20": 14035.0, "15": 21035.0, "10": 28035.0, "6": 50090.0},
-    "ssb": {"80": 3700.0, "40": 7130.0, "20": 14240.0, "15": 21300.0, "10": 28500.0, "6": 50150.0},
+    "ft8": {"80": 3574.5, "40": 7075.5, "30": 10137.5, "20": 14075.5, "17": 18101.5,
+            "15": 21075.5, "12": 24916.5, "10": 28075.5, "6": 50314.5},
+    "ft4": {"80": 3576.5, "40": 7049.0, "30": 10141.5, "20": 14081.5, "17": 18105.5,
+            "15": 21141.5, "12": 24920.5, "10": 28181.5, "6": 50319.5},
+    "cw": {"80": 3535.0, "40": 7020.0, "30": 10115.0, "20": 14035.0, "17": 18080.0,
+           "15": 21035.0, "12": 24900.0, "10": 28035.0, "6": 50090.0},
+    # no SSB on 30 m: that band then takes the FT8 frequency
+    "ssb": {"80": 3700.0, "40": 7130.0, "20": 14240.0, "17": 18140.0, "15": 21300.0,
+            "12": 24950.0, "10": 28500.0, "6": 50150.0},
 }
 TARGET_NAMES = {"ft8": "FT8", "ft4": "FT4", "cw": "CW", "ssb": "SSB"}
 
-# Antenna data. Per band: mm of radial per kHz, the manual's typical adjustment
-# length for each radial arrangement (mm), half the width at SWR 1.5 (kHz), and
-# the sweep's coarse and fine step (kHz) — the coarse step no wider than the
-# dip, or a narrow one (75 m: ±9 kHz) is stepped over.
+# Antenna data, from each maker's manual. Per band: "part" — what is adjusted;
+# "mm_per_khz" — its length per kHz (None: nothing to adjust on that band);
+# "typical" — the manual's starting length per arrangement in mm, where it gives
+# one; the sweep's coarse and fine step in kHz — the coarse step no wider than
+# the dip, or a narrow one (CP-6AR on 75 m: ±9 kHz at SWR 1.5) is stepped over;
+# "half_bw_khz" — half the width the manual states, where it does. On all three
+# a longer part lowers the resonant frequency.
+_IN = 25.4
+
+
+def _b(label, part, mm_per_khz, coarse, fine, typical=None, half_bw=None) -> dict:
+    return {"label": label, "part": part,
+            "mm_per_khz": None if mm_per_khz is None else round(mm_per_khz, 4),
+            "typical": typical, "half_bw_khz": half_bw, "coarse_khz": coarse, "fine_khz": fine}
+
+
 MODELS: dict[str, dict] = {
     "cp6ar": {
         "name": "Diamond CP-6AR",
-        "note": "Table A of the CP-6AR manual. A longer radial lowers the resonant "
-                "frequency. Maximum carrier power 70 W.",
+        "note": "Table A of the CP-6AR manual: each band has its own radial, and a "
+                "longer radial lowers the resonant frequency. Maximum carrier power 70 W.",
         "styles": {"spread": "Spread around", "onedir": "One direction"},
         "bands": {
-            "80": {"label": "75/80 m", "mm_per_khz": 5.0, "typical": {"spread": 540, "onedir": 450},
-                   "half_bw_khz": 9, "coarse_khz": 10, "fine_khz": 2},
-            "40": {"label": "40 m", "mm_per_khz": 1.0, "typical": {"spread": 470, "onedir": 440},
-                   "half_bw_khz": 14, "coarse_khz": 10, "fine_khz": 2.5},
-            "20": {"label": "20 m", "mm_per_khz": 0.75, "typical": {"spread": 490, "onedir": 400},
-                   "half_bw_khz": 50, "coarse_khz": 25, "fine_khz": 5},
-            "15": {"label": "15 m", "mm_per_khz": 0.64, "typical": {"spread": 540, "onedir": 460},
-                   "half_bw_khz": 100, "coarse_khz": 30, "fine_khz": 10},
-            "10": {"label": "10 m", "mm_per_khz": 0.7, "typical": {"spread": 420, "onedir": 380},
-                   "half_bw_khz": 125, "coarse_khz": 100, "fine_khz": 20},
-            "6": {"label": "6 m", "mm_per_khz": 0.05, "typical": {"spread": 420, "onedir": 300},
-                  "half_bw_khz": 1000, "coarse_khz": 100, "fine_khz": 25},
+            "80": _b("75/80 m", "radial", 5.0, 10, 2, {"spread": 540, "onedir": 450}, 9),
+            "40": _b("40 m", "radial", 1.0, 10, 2.5, {"spread": 470, "onedir": 440}, 14),
+            "20": _b("20 m", "radial", 0.75, 25, 5, {"spread": 490, "onedir": 400}, 50),
+            "15": _b("15 m", "radial", 0.64, 30, 10, {"spread": 540, "onedir": 460}, 100),
+            "10": _b("10 m", "radial", 0.7, 100, 20, {"spread": 420, "onedir": 380}, 125),
+            "6": _b("6 m", "radial", 0.05, 100, 25, {"spread": 420, "onedir": 300}, 1000),
+        },
+    },
+    # Hy-Gain AV-640, Chart A (centre-of-band dimensions) and Chart B ("17 KHz
+    # per inch" … "300 KHz per ½ inch") of the manual. 40 m: tube L40; 30, 20 and
+    # 15 m: one spoke of that band's capacity hat; 17, 12, 10 and 6 m: the stub.
+    "av640": {
+        "name": "Hy-Gain AV-640",
+        "note": "Charts A and B of the AV-640 manual: 40 m is set with tube L40, 30, 20 "
+                "and 15 m by cutting one spoke of that band's capacity hat (a spoke can "
+                "only be shortened; a longer one is made from a spare), 17, 12, 10 and "
+                "6 m with the stub. The manual asks for less than 5 W when measuring.",
+        "styles": {"std": "Standard"},
+        "bands": {
+            "40": _b("40 m", "tube L40", _IN / 17, 10, 2.5, {"std": 533}),
+            "30": _b("30 m", "hat spoke", _IN / 50, 5, 1, {"std": 597}),
+            "20": _b("20 m", "hat spoke", _IN / 100, 25, 5, {"std": 254}),
+            "17": _b("17 m", "stub L17", _IN / 2 / 60, 10, 2.5, {"std": 4089}),
+            "15": _b("15 m", "hat spoke", _IN / 100, 30, 10, {"std": 127}),
+            "12": _b("12 m", "stub L12", _IN / 2 / 150, 10, 2.5, {"std": 2946}),
+            "10": _b("10 m", "stub L10", _IN / 2 / 100, 100, 20, {"std": 2565}),
+            "6": _b("6 m", "stub L6", _IN / 2 / 300, 100, 25, {"std": 1410}),
+        },
+    },
+    # Cushcraft R8: the manual has tune charts for 40 m (tube BH: 7.025 MHz at
+    # 20 in … 7.300 MHz at 5 in, so 15 in over 275 kHz) and 6 m (stub SB:
+    # 50.25 MHz at 4.5 in, 50.8 MHz at 3.5 in — 1 in over 550 kHz in the part
+    # of the band used here). The other six bands are fixed by the traps.
+    # Widths: the manual's 2:1 figures, halved.
+    "r8": {
+        "name": "Cushcraft R8",
+        "note": "Tune charts of the R8 manual: 40 m is set with tube BH above the top "
+                "trap, 6 m with stub SB; the rates are worked out from those charts. "
+                "The other six bands are fixed by the traps and are only measured. "
+                "Power rating 1500 W.",
+        "styles": {"std": "Standard"},
+        "bands": {
+            "40": _b("40 m", "tube BH", 15 * _IN / 275, 15, 2.5, {"std": 406}, 75),
+            "30": _b("30 m", None, None, 5, 1, None, 25),
+            "20": _b("20 m", None, None, 25, 5, None, 175),
+            "17": _b("17 m", None, None, 10, 2.5, None, 50),
+            "15": _b("15 m", None, None, 30, 10, None, 225),
+            "12": _b("12 m", None, None, 10, 2.5, None, 50),
+            "10": _b("10 m", None, None, 100, 20, None, 750),
+            "6": _b("6 m", "stub SB", _IN / 550, 100, 25, {"std": 114}, 750),
         },
     },
 }
-BAND_ORDER = ["80", "40", "20", "15", "10", "6"]
+BAND_ORDER = ["80", "40", "30", "20", "17", "15", "12", "10", "6"]
 
 
 def catalog() -> dict:
@@ -160,7 +219,7 @@ def analyse(points: list[dict], lo: int, hi: int) -> dict:
     """
     pts = sorted((p for p in points if p.get("ok")), key=lambda p: p["hz"])
     if len(pts) < 3:
-        return {"res_hz": None, "swr_min": None, "edge": None, "bw15": None,
+        return {"res_hz": None, "swr_min": None, "edge": None, "bw15": None, "flat": None,
                 "error": "no usable reading" if not pts else "too few readings"}
     lowest = min(p["swr"] for p in pts)
     flat = [i for i, p in enumerate(pts) if p["swr"] <= lowest + 0.005]
@@ -170,7 +229,7 @@ def analyse(points: list[dict], lo: int, hi: int) -> dict:
     at_lo, at_hi = flat[0] == 0, flat[-1] == len(pts) - 1
     if at_lo and at_hi:
         return {"res_hz": None, "swr_min": round(lowest, 2), "edge": None, "bw15": None,
-                "error": "no dip in the band"}
+                "flat": None, "error": "no dip in the band"}
     edge = "low" if at_lo else "high" if at_hi else None
     if edge is None and len(flat) == 1:
         (x0, y0), (x1, y1), (x2, y2) = [(pts[j]["hz"], pts[j]["swr"]) for j in (i - 1, i, i + 1)]
@@ -196,8 +255,11 @@ def analyse(points: list[dict], lo: int, hi: int) -> dict:
     if lowest <= 1.5:
         left, right = cross(range(i, -1, -1)), cross(range(i, len(pts)))
         bw = [round(left) if left else None, round(right) if right else None]
+    # "flat": the range of the lowest readings. The meter cannot tell values
+    # below about 1.1 apart, so a good antenna shows a flat bottom — anywhere
+    # in it is as good as the resonance itself.
     return {"res_hz": round(res), "swr_min": round(lowest, 2), "edge": edge, "bw15": bw,
-            "error": None}
+            "flat": [pts[flat[0]]["hz"], pts[flat[-1]]["hz"]], "error": None}
 
 
 def correction_mm(res_hz: float, target_hz: float, mm_per_khz: float) -> float:
@@ -224,10 +286,15 @@ class RadialMeter:
                  driver: Callable[[], object], key: Callable[[float, float], Awaitable],
                  unkey: Callable[[], Awaitable], store: Optional[Path] = None,
                  blocked: Optional[Callable[[], Optional[str]]] = None,
-                 sleep: Callable[[float], Awaitable] = asyncio.sleep) -> None:
+                 sleep: Callable[[float], Awaitable] = asyncio.sleep,
+                 hold: Optional[Callable[[str, bool], None]] = None) -> None:
         self._status, self._run, self._driver = status, run, driver
         self._key, self._unkey, self._sleep = key, unkey, sleep
         self._blocked = blocked or (lambda: None)
+        # hold("poll" | "slow", on): keep the service's status reads off the
+        # serial line. Measured without: each step was keyed for 1.7 s, the
+        # three meter readings waiting behind status reads.
+        self._hold = hold or (lambda kind, on: None)
         self.store = store
         self._task: Optional[asyncio.Task] = None
         self._stop = False
@@ -318,6 +385,7 @@ class RadialMeter:
             if before["mode"] != "DATA-U":
                 await self._run(radio.set_mode, "DATA-U")
             await self._wait_mode("DATA-U")
+            self._hold("slow", True)
             for band in bands:
                 if self._stop:
                     break
@@ -331,6 +399,8 @@ class RadialMeter:
                 await self._unkey()
             except Exception as exc:  # noqa: BLE001
                 log.error("unkey after measurement failed: %s", exc)
+            self._hold("poll", False)
+            self._hold("slow", False)
             await self._sleep(0.3)               # transmit → receive
             for what, fn, arg in (("mode", "set_mode", before["mode"]),
                                   ("frequency", "set_freq", before["hz"]),
@@ -369,7 +439,7 @@ class RadialMeter:
             self.result["previous"][band] = {"points": old["points"], "res_hz": old.get("res_hz"),
                                              "swr_min": old.get("swr_min")}
         rec = {"lo": lo, "hi": hi, "points": [], "res_hz": None, "swr_min": None,
-               "edge": None, "bw15": None, "error": None}
+               "edge": None, "bw15": None, "flat": None, "error": None}
         self.result["bands"][band] = rec
         self.state.update(band=band, done=0, total=len(coarse), note="coarse")
         first = True
@@ -425,6 +495,13 @@ class RadialMeter:
     async def _point(self, rec: dict, hz: int, band_change: bool) -> None:
         """One step: tune (receiving), key, read the meters, unkey."""
         radio = self._driver()
+        self._hold("poll", True)          # from here the serial line is this step's
+        try:
+            await self._step(rec, radio, hz, band_change)
+        finally:
+            self._hold("poll", False)     # the status catches up between steps
+
+    async def _step(self, rec: dict, radio, hz: int, band_change: bool) -> None:
         await self._tune_to(radio, int(hz - TONE_HZ))
         await self._sleep(0.6 if band_change else 0.12)     # band relays / PLL
         # The carrier is on only as long as the reading takes: power once,

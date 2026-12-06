@@ -92,10 +92,15 @@ async def finish(m: A.RadialMeter) -> None:
 
 
 # -- sweep plan ---------------------------------------------------------------
+def _specs():
+    """(model, band, spec) of every band of every antenna."""
+    return [(k, b, sp) for k, m in A.MODELS.items() for b, sp in m["bands"].items()]
+
+
 def test_sweep_points_stay_inside_the_band():
     for plan, bands in A.PLANS.items():
-        for band, (lo, hi) in bands.items():
-            spec = A.MODELS["cp6ar"]["bands"][band]
+        for _model, band, spec in _specs():
+            lo, hi = bands[band]
             coarse = A.coarse_points(lo, hi, spec["coarse_khz"])
             assert coarse[0] == A._lowest(lo) and coarse[-1] == hi - A.EDGE_HZ
             assert coarse[0] - A.TONE_HZ > lo            # the dial is inside the band too
@@ -109,8 +114,11 @@ def test_sweep_points_stay_inside_the_band():
 def test_coarse_step_is_no_wider_than_the_dip():
     # a dip of ±half_bw at SWR 1.5 is about ±1.5 × that at SWR 2: the coarse
     # step must put a point into it
-    for band, spec in A.MODELS["cp6ar"]["bands"].items():
-        assert spec["coarse_khz"] <= 1.5 * spec["half_bw_khz"] + 1, band
+    for model, band, spec in _specs():
+        if spec["half_bw_khz"]:                      # where the manual states a width
+            assert spec["coarse_khz"] <= 1.5 * spec["half_bw_khz"] + 1, (model, band)
+        lo, hi = A.PLANS["de"][band]
+        assert len(A.coarse_points(lo, hi, spec["coarse_khz"])) >= 8, (model, band)
 
 
 def test_targets_lie_inside_every_plan():
@@ -297,3 +305,74 @@ async def _dropped_write(tmp_path):
     m.start("cp6ar", "spread", "de", ["40"])
     await finish(m)
     assert "ignored" in m.state["error"] and not radio.keyed and radio.mode == "USB"
+
+
+def test_flat_bottom_at_the_band_edge_reports_its_range():
+    # measured on 10 m: SWR 1.0 from the lower edge up to 28.082 — the meter
+    # cannot resolve the dip, and FT8 at 28.0755 lies inside it
+    pts = [{"hz": f, "swr": s, "ok": True} for f, s in
+           [(28_002_000, 1.0), (28_022_000, 1.0), (28_042_000, 1.0), (28_062_000, 1.0),
+            (28_082_000, 1.0), (28_102_000, 1.08), (28_201_000, 1.08), (28_501_000, 1.5),
+            (28_900_000, 2.33)]]
+    r = A.analyse(pts, 28_000_000, 29_700_000)
+    assert r["edge"] == "low" and r["flat"] == [28_002_000, 28_082_000]
+
+
+def test_status_reads_are_held_while_a_step_is_keyed(tmp_path):
+    asyncio.run(_holds(tmp_path))
+
+
+async def _holds(tmp_path):
+    radio = FakeRadio({"40": (7_083_000, 14_000)})
+    held = {"poll": False, "slow": False}
+    seen = []
+    m = make(radio, tmp_path)
+    m._hold = lambda kind, on: held.__setitem__(kind, on)
+    real = radio.meter
+
+    def meter(which):
+        seen.append(dict(held))
+        return real(which)
+    radio.meter = meter
+    m.start("cp6ar", "spread", "de", ["40"])
+    await finish(m)
+    assert seen and all(h["poll"] and h["slow"] for h in seen)
+    assert held == {"poll": False, "slow": False}          # released at the end
+
+
+def test_every_antenna_is_complete():
+    assert set(A.MODELS) == {"cp6ar", "av640", "r8"}
+    for key, m in A.MODELS.items():
+        assert m["name"] and m["note"] and m["styles"]
+        for band, spec in m["bands"].items():
+            assert band in A.BAND_ORDER and all(band in p for p in A.PLANS.values()), (key, band)
+            assert band in A.TARGETS["ft8"] and band in A.TARGETS["cw"], (key, band)
+            assert (spec["mm_per_khz"] is None) == (spec["part"] is None), (key, band)
+            if spec["mm_per_khz"] is not None:
+                assert 0 < spec["mm_per_khz"] < 10
+            if spec["typical"]:
+                assert set(spec["typical"]) == set(m["styles"]), (key, band)
+
+
+def test_rates_match_the_manuals():
+    av, r8 = A.MODELS["av640"]["bands"], A.MODELS["r8"]["bands"]
+    assert abs(av["40"]["mm_per_khz"] * 17 - 25.4) < 0.01       # 17 kHz per inch
+    assert abs(av["17"]["mm_per_khz"] * 60 - 12.7) < 0.01       # 60 kHz per ½ inch
+    assert abs(av["6"]["mm_per_khz"] * 300 - 12.7) < 0.02       # 300 kHz per ½ inch
+    # R8, 40 m chart: 7.025 MHz at 20 in, 7.300 MHz at 5 in
+    assert abs(A.correction_mm(7_025_000, 7_300_000, r8["40"]["mm_per_khz"]) + 15 * 25.4) < 0.5
+    assert r8["20"]["mm_per_khz"] is None                       # fixed by the traps
+
+
+def test_run_on_a_band_without_adjustment(tmp_path):
+    asyncio.run(_fixed_band(tmp_path))
+
+
+async def _fixed_band(tmp_path):
+    radio = FakeRadio({"30": (10_128_000, 25_000)})
+    m = make(radio, tmp_path)
+    m.start("r8", "std", "de", ["30"])
+    await finish(m)
+    r = m.result["bands"]["30"]
+    assert m.state["error"] is None and r["swr_min"] <= 1.1 and len(r["points"]) >= 10
+    assert all(10_100_000 < f < 10_150_000 for f in radio.keyed_at)

@@ -1189,7 +1189,7 @@
     <!-- ANTENNA: radial measurement -->
     <section class="tab-pane" data-pane="antenna">
       <div class="ant-head">
-        <label title="The antenna whose radial data (mm per kHz, typical lengths) is used">Antenna<select id="ant-model"></select></label>
+        <label title="The antenna whose data from the maker's manual is used: which part sets each band, and its length per kHz">Antenna<select id="ant-model"></select></label>
         <label title="How the radials are mounted. The manual gives different typical lengths for the two; the change per kHz is the same.">Radials<select id="ant-style"></select></label>
         <div class="ant-use" title="Where each band should resonate. FT8/FT4: the dial frequency plus 1.5 kHz, where the signals are. CW/SSB: the middle of the part used most; on 6 m the calling frequency. Custom: the kHz values typed into the table.">
           <span class="row-lbl">TARGET</span><div class="seg" id="ant-use"></div></div>
@@ -1205,7 +1205,7 @@
       </div>
       <div class="ant-table-wrap">
         <table class="ant-table">
-          <thead><tr><th></th><th>Band</th><th class="n">Target kHz</th><th class="n">Resonance kHz</th><th class="n">SWR</th><th class="n" title="Width of the range with SWR 1.5 or better">≤ 1.5</th><th class="n" title="Resonance minus target">Offset kHz</th><th>Radial</th><th class="n" title="The manual's typical adjustment length for this radial arrangement — a starting value, not a measurement">Typical</th></tr></thead>
+          <thead><tr><th></th><th>Band</th><th class="n">Target kHz</th><th class="n">Resonance kHz</th><th class="n">SWR</th><th class="n" title="Width of the range with SWR 1.5 or better">≤ 1.5</th><th class="n" title="Resonance minus target">Offset kHz</th><th title="The part to change on this band and by how much: offset times the manual's length per kHz. A longer part lowers the frequency.">Adjustment</th><th class="n" title="The manual's typical or mid-band length of that part — a starting value, not a measurement">Typical</th></tr></thead>
           <tbody id="ant-body"></tbody>
         </table>
       </div>

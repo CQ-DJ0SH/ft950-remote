@@ -2407,7 +2407,8 @@ input[type=range]:not(#pwr-big)::-moz-range-thumb{width:10px; height:18px; borde
 .ant-table td{padding:5px 8px; border-bottom:1px solid var(--edge); white-space:nowrap}
 .ant-table .n{text-align:right; font-variant-numeric:tabular-nums}
 .ant-table .ant-tgt{width:86px; text-align:right}
-.ant-table .ant-adv{white-space:normal; min-width:150px; color:var(--text-dim)}
+.ant-table .ant-adv{white-space:nowrap; color:var(--text-dim)}   /* one line always: the rows keep their height when the target changes */
+.ant-table td{height:34px; box-sizing:border-box}
 .ant-table .ant-adv.do{color:var(--text); font-weight:600}
 .ant-table .ant-adv.ok{color:var(--ok)}
 .ant-table .ant-adv.bad{color:var(--tx)}
@@ -2419,3 +2420,16 @@ input[type=range]:not(#pwr-big)::-moz-range-thumb{width:10px; height:18px; borde
 .set-manual a{padding:3px 8px; border:1px solid var(--edge-hi); border-radius:6px; color:var(--cyan); text-decoration:none}
 @media (hover:hover){.set-manual a:hover{border-color:var(--cyan)}}
 .ant-chart .none{paint-order:stroke; stroke:var(--panel-2); stroke-width:5px; stroke-linejoin:round}   /* the target line runs behind the words */
+#ant-go{min-width:128px; white-space:nowrap}        /* MEASURE · STOP · SELECT BAND: one width, no jump */
+#ant-go.idle{opacity:.5; box-shadow:none}             /* no band ticked yet */
+/* the head stays on one row: the status text gives way (ellipsis) before anything wraps */
+@media (min-width:700px){
+  .ant-head{flex-wrap:nowrap}
+  .ant-head > label, .ant-head .ant-use, #ant-go{flex:none}
+  .ant-head .spacer{flex:1 1 0; min-width:0}
+  .ant-state{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+}
+.ant-head .ant-state{align-self:flex-end; line-height:25px}   /* level with the button and the selectors, not with the labels above them */
+.ant-head label[hidden]{display:flex; visibility:hidden}   /* no radial choice: the place stays, TARGET does not move */
+.ant-head label select{width:108px}                          /* both selectors one width, whatever the names */
+#ant-use{--accent:var(--cyan); --accent-glow:var(--cyan-glow)}   /* the chosen target in the dialog's accent — the colour of the target line in the charts */

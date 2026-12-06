@@ -1109,10 +1109,23 @@ def _radial_blocked() -> Optional[str]:
     return None
 
 
+async def _radial_unkey() -> dict:
+    # PTT first: the carrier ends at once. tx.stop() fades the tone and lets
+    # aplay play out its buffer (~0.4 s) before it unkeys.
+    if tx.state["active"] == "tune":
+        await asyncio.to_thread(tx._ptt_off_safely)
+    return await tx.stop()
+
+
+def _radial_hold(kind: str, on: bool) -> None:
+    setattr(service, "hold_poll" if kind == "poll" else "hold_slow", on)
+
+
 radials = radial_meter.RadialMeter(
     lambda: service.status, service.run, lambda: service.radio,
-    lambda hz, seconds: tx.tune(hz, seconds), tx.stop,
-    store=Path(settings.digi_data_dir).parent / "antenna.json", blocked=_radial_blocked)
+    lambda hz, seconds: tx.tune(hz, seconds), _radial_unkey,
+    store=Path(settings.digi_data_dir).parent / "antenna.json", blocked=_radial_blocked,
+    hold=_radial_hold)
 
 
 @app.get("/api/antenna")

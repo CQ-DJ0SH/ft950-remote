@@ -160,8 +160,9 @@ def test_repeated_rrr_after_our_73_is_answered_again():
     assert s.step == "done"
 
 
-def _w(call_band=False, call=False, dxcc=True, dxcc_band=True):
-    return {"call_band": call_band, "call": call, "dxcc": dxcc, "dxcc_band": dxcc_band}
+def _w(call_band=False, call=False, dxcc=True, dxcc_band=True, stale=False, stale_call=False):
+    return {"call_band": call_band, "call": call, "dxcc": dxcc, "dxcc_band": dxcc_band,
+            "stale": stale, "stale_call": stale_call}
 
 
 def test_hunt_picks_new_plain_cq_and_skips_blocked_directed_worked():
@@ -179,6 +180,22 @@ def test_hunt_picks_new_plain_cq_and_skips_blocked_directed_worked():
     assert s.hunt_pick(decs)["from"] == "SP2DDD"
     s.hunt_target = "dxcc"
     assert s.hunt_pick(decs) is None                                       # only new DXCC wanted
+
+
+def test_hunt_calls_a_station_whose_qso_is_due_for_renewal():
+    s = Sequencer(_Digi(), _Tx(), _Log(), _Mgr(), _Set())
+    due = _d("CQ DL1AAA JO40", snr=9, worked=_w(call_band=True, call=True, stale=True, stale_call=True))
+    recent = _d("CQ ON4BBB JO20", snr=12, worked=_w(call_band=True, call=True))
+    new = _d("CQ OK1CCC JO70", snr=-10, worked=_w())
+    assert s.hunt_pick([due, recent])["from"] == "DL1AAA"       # the recent QSO stays worked
+    assert s.hunt_pick([due, recent, new])["from"] == "OK1CCC"  # a really new station first, even weaker
+    s.hunt_target = "call"
+    assert s.hunt_pick([due, recent])["from"] == "DL1AAA"
+    # worked long ago on this band, but recently on another: "never worked" passes it over
+    other = _d("CQ SP2DDD JO93", worked=_w(call_band=True, call=True, stale=True))
+    assert s.hunt_pick([other]) is None
+    s.hunt_target = "dxcc"
+    assert s.hunt_pick([due]) is None                           # DXCC targets take no renewals
 
 
 def test_hunt_calls_when_idle_and_blocks_a_station_that_never_answers():

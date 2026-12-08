@@ -1082,7 +1082,7 @@ function rowClass(d) {
   const c = [];
   if (doneCalls.has(partnerOf(d))) c.push("qso-done");
   else if (isMine(d)) c.push("me");
-  else if (d.kind === "CQ") c.push("cq", ...(d.worked?.call_band ? ["worked"] : []));
+  else if (d.kind === "CQ") c.push("cq", ...(d.worked?.call_band ? [d.worked.stale ? "stale" : "worked"] : []));   // stale: QSO due for renewal
   if (huntBlocked.has((d.from || "").toUpperCase()) && !isMine(d)) c.push("hunt-blocked");
   if (d.worked?.call && !isMine(d)) c.push("worked-call");
   if (d.kind === "RR73" || d.kind === "73") c.push("end");
@@ -1545,7 +1545,7 @@ function renderSeq(s) {
     recolour = true;
     for (const d of decodes) {
       if ((d.from || "").toUpperCase() === x.call)
-        d.worked = { ...(d.worked || {}), call: true, call_band: true };
+        d.worked = { ...(d.worked || {}), call: true, call_band: true, stale: false, stale_call: false };
     }
     for (const tr of $("my-body").querySelectorAll(`tr[data-call="${CSS.escape(x.call)}"]`)) {
       tr.classList.remove("me"); tr.classList.add("qso-done");
@@ -2711,6 +2711,7 @@ $("set-save").onclick = async () => {
 const COLOR_DEFS = [
   { key: "cq", name: "CQ", v: "--row-cq", ink: "--row-cq-ink", sample: "CQ EA5KEP IM99" },
   { key: "cq_worked", name: "CQ — worked on this band", v: "--row-cq-worked", ink: "--row-cq-worked-ink", sample: "CQ R1CCX KP40" },
+  { key: "cq_stale", name: "CQ — worked, due for renewal", v: "--row-cq-stale", ink: "--row-cq-stale-ink", sample: "CQ OH8STN KP25" },
   { key: "me", name: "To / from me", v: "--row-me", ink: "--row-me-ink", sample: "DJ0SH GM3RTG -04" },
   { key: "tx", name: "My transmissions (text)", v: "--row-tx", def: "--tx", text: true, sample: "GM3RTG DJ0SH RR73" },
   { key: "newdx", name: "NEW (DXCC never worked)", v: "--newdx", ink: "--newdx-ink", def: "--amber", sample: "NEW" },
@@ -2826,6 +2827,10 @@ async function loadFt8() {
   $("set-hunt-snr").value = s.hunt_min_snr ?? -24;
   $("set-hunt-min").value = s.hunt_minutes ?? 180;
   $("set-hunt-cq").value = s.hunt_cq_after ?? 4;
+  {                                               // the option nearest to the stored days
+    const days = s.hunt_renew_days ?? 0, opts = [...$("set-hunt-renew").options].map((o) => +o.value);
+    $("set-hunt-renew").value = opts.reduce((a, b) => (Math.abs(b - days) < Math.abs(a - days) ? b : a));
+  }
   $("set-hunt-tries").value = s.hunt_tries ?? 3;
   $("set-hunt-both").checked = !!s.hunt_both;
   $("set-hunt-pause").checked = !!s.hunt_pause;
@@ -2859,6 +2864,7 @@ $("ft8-save").onclick = async () => {
       hunt_min_snr: Math.round(+$("set-hunt-snr").value),
       hunt_minutes: Math.max(0, Math.min(1440, Math.round(+$("set-hunt-min").value) || 0)),   // 0 = never
       hunt_cq_after: Math.max(0, Math.min(40, Math.round(+$("set-hunt-cq").value) || 0)),     // 0 = never
+      hunt_renew_days: +$("set-hunt-renew").value || 0,   // days; 0 = never
       hunt_tries: Math.max(1, Math.min(5, Math.round(+$("set-hunt-tries").value) || 3)),
       hunt_both: $("set-hunt-both").checked,
       hunt_pause: $("set-hunt-pause").checked,

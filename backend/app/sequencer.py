@@ -113,6 +113,10 @@ class Sequencer:
         self.hunt_target = "band"       # band: not worked on this band | call: never worked |
                                         # dxcc: DXCC never worked | dxcc_band: DXCC new on this band
         self.hunt_min_snr = -24         # weaker CQs are passed over
+        # Settings ▸ FT8: a logged QSO older than this many days is due for
+        # renewal - shown orange instead of red and called again by Hunt
+        # ("band": last QSO on this band, "call": last QSO at all); 0 = never
+        self.hunt_renew_days = 0
         self.hunt_minutes = HUNT_MAX_S // 60   # 0: Hunt never switches itself off
         # Settings ▸ FT8: pick only after hearing both periods (even and odd) -
         # otherwise Hunt picks from the first period it hears after a QSO, the
@@ -422,7 +426,9 @@ class Sequencer:
         """The station Hunt calls next: a plain CQ (a directed one - CQ DX, CQ NA
         ... - may not mean us) from a call not worked on this band, not blocked,
         not already in a session today. A new DXCC first, then a DXCC new on
-        this band, then the strongest. None without the worked-before index."""
+        this band, then the strongest; a station
+        whose QSO is older than ``hunt_renew_days`` counts as not worked, after
+        the new ones. None without the worked-before index."""
         busy = {s["call"] for s in self.sessions if s["state"] in ("running", "done")}
         cands = []
         for d in decodes:
@@ -437,15 +443,19 @@ class Sequencer:
                 continue
             if (d.get("t0") or 0) <= self.hunt_lost.get(call, -1):
                 continue                     # lost to another station: only a CQ after that
-            new = {"band": not w.get("call_band"), "call": not w.get("call"),
+            new = {"band": not w.get("call_band") or w.get("stale"),
+                   "call": not w.get("call") or w.get("stale_call"),
                    "dxcc": not w.get("dxcc"), "dxcc_band": not w.get("dxcc_band")}.get(self.hunt_target, False)
             if not new or d.get("snr", -99) < self.hunt_min_snr:
                 continue
             cands.append(d)
         if not cands:
             return None
+        # a station never worked before one whose QSO is only due for renewal
+        renewal = {"band": "stale", "call": "stale_call"}.get(self.hunt_target, "")
         return max(cands, key=lambda d: (not d["worked"].get("dxcc"),
-                                         not d["worked"].get("dxcc_band"), d.get("snr", -99)))
+                                         not d["worked"].get("dxcc_band"),
+                                         not d["worked"].get(renewal), d.get("snr", -99)))
 
     async def on_decodes(self, decodes: list[dict], t0: float, mode: str, early: bool,
                          partner: bool = False) -> None:

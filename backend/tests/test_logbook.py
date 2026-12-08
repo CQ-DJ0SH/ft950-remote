@@ -35,11 +35,36 @@ def test_worked_index(tmp_path, monkeypatch):
     w = WorkedIndex(Dxcc())
     w.add("OH6IH", "20m")
     st = w.status("OH6IH", "20m", "Finland")
-    assert st == {"call": True, "call_band": True, "dxcc": True, "dxcc_band": True}
+    assert st == {"call": True, "call_band": True, "dxcc": True, "dxcc_band": True, "days": 0, "days_band": 0}
     st = w.status("OH2XYZ", "40m", "Finland")
-    assert st == {"call": False, "call_band": False, "dxcc": True, "dxcc_band": False}
+    assert st == {"call": False, "call_band": False, "dxcc": True, "dxcc_band": False,
+                  "days": None, "days_band": None}
     w.save()
     assert WorkedIndex(Dxcc()).status("OH6IH", "20m", "Finland")["call_band"]
+
+
+def test_worked_index_keeps_the_last_qso_date(tmp_path, monkeypatch):
+    import json, time
+    import app.logbook as lb
+    monkeypatch.setattr(lb, "WORKED_FILE", tmp_path / "w.json")
+    w = WorkedIndex(Dxcc())
+    old = lb.adif_time({"QSO_DATE": "20200101", "TIME_ON": "1200"})
+    assert old == 1577880000 and lb.adif_time({"QSO_DATE": ""}) is None
+    w.add("OH6IH", "20m", old)
+    w.add("OH6IH", "40m", time.time() - 10 * 86400)
+    w.add("OH6IH", "20m", old - 86400)                   # an older QSO does not move the date back
+    st = w.status("OH6IH", "20m", "Finland")
+    assert st["days"] == 10 and st["days_band"] == int((time.time() - old) // 86400)
+    w.synced_at, w.last_id = 1.0, 7
+    w.save()
+    again = WorkedIndex(Dxcc())
+    assert again.status("OH6IH", "40m", "Finland")["days_band"] == 10 and again.last_id == 7
+    # an index saved before the dates were kept is dropped and loaded anew
+    d = json.loads((tmp_path / "w.json").read_text())
+    del d["last"]
+    (tmp_path / "w.json").write_text(json.dumps(d))
+    fresh = WorkedIndex(Dxcc())
+    assert fresh.last_id == 0 and fresh.synced_at is None and not fresh.calls
 
 
 def test_qrz_logbook_answer_parsing(monkeypatch):
@@ -77,7 +102,7 @@ def test_log_qso_to_one_target_only(tmp_path):
 
     class Worked:
         added = []
-        def add(self, call, band): Worked.added.append(call)
+        def add(self, call, band, when=None): Worked.added.append(call)
         def save(self): pass
 
     class Dx:

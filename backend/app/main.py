@@ -122,9 +122,19 @@ for _k in ("depth", "low_hz", "high_hz"):
 logbook = LogBook(digi.dxcc)
 # Worked-before flags only once a log was downloaded: with an empty index every
 # station would read "new" and every DXCC "never worked" — noise, not news.
-digi.worked_lookup = lambda call, dial, ent: (
-    logbook.worked.status(call, band_for_hz(dial), ent)
-    if logbook.worked.synced_at else None)
+def _worked_lookup(call, dial, ent):
+    if not logbook.worked.synced_at:
+        return None
+    w = logbook.worked.status(call, band_for_hz(dial), ent)
+    # Settings ▸ FT8: a QSO older than this is due for renewal (orange, and
+    # Hunt calls the station again); 0 = a logged station stays worked
+    n = sequencer.hunt_renew_days
+    w["stale"] = bool(n and w["call_band"] and w["days_band"] is not None and w["days_band"] >= n)
+    w["stale_call"] = bool(n and w["call"] and w["days"] is not None and w["days"] >= n)
+    return w
+
+
+digi.worked_lookup = _worked_lookup
 hub = VoiceHub(capture, lambda: settings.audio_device,
                **{k: _rt[k] for k in ("rx_gain", "tx_gain", "rx_buffer_ms",
                                       "tx_buffer_ms", "ptt_tail_ms", "roger", "tx_auto_gain",
@@ -136,7 +146,8 @@ sequencer.closing = _rt.get("ft_closing") or "RR73"
 # older lists kept only the time: {"K1ABC": 1761480000.0}
 sequencer.hunt_blocked = {c: (v if isinstance(v, dict) else {"t": float(v)})
                           for c, v in (_rt.get("hunt_blocked") or {}).items()}
-for _k in ("hunt_target", "hunt_min_snr", "hunt_minutes", "hunt_both", "hunt_cq_after", "hunt_pause", "hunt_tries"):
+for _k in ("hunt_target", "hunt_min_snr", "hunt_minutes", "hunt_both", "hunt_cq_after", "hunt_pause", "hunt_tries",
+           "hunt_renew_days"):
     if _rt.get(_k) is not None:
         setattr(sequencer, _k, _rt[_k])
 def _save_hunt_blocked(blocked: dict) -> None:
@@ -698,7 +709,7 @@ async def get_settings() -> dict:
             "hunt_target": sequencer.hunt_target, "hunt_min_snr": sequencer.hunt_min_snr,
             "hunt_minutes": sequencer.hunt_minutes, "hunt_both": sequencer.hunt_both,
             "hunt_cq_after": sequencer.hunt_cq_after, "hunt_pause": sequencer.hunt_pause,
-            "hunt_tries": sequencer.hunt_tries,
+            "hunt_tries": sequencer.hunt_tries, "hunt_renew_days": sequencer.hunt_renew_days,
             "hunt_blocked": sorted(({"call": c, **v} for c, v in sequencer.hunt_blocked.items()),
                                    key=lambda r: -r.get("t", 0)),         # newest first
             # the message colours (Settings ▸ FT8 ▸ COLOURS): had slipped into the
@@ -735,7 +746,8 @@ async def save_settings(req: SettingsReq) -> dict:
         cols = {**(_rt.get("digi_colors") or {}), **upd["digi_colors"]}
         upd["digi_colors"] = _rt["digi_colors"] = {k: v for k, v in cols.items() if v}
     runtime.save(upd)
-    for k in ("hunt_target", "hunt_min_snr", "hunt_minutes", "hunt_both", "hunt_cq_after", "hunt_pause", "hunt_tries"):
+    for k in ("hunt_target", "hunt_min_snr", "hunt_minutes", "hunt_both", "hunt_cq_after", "hunt_pause", "hunt_tries",
+           "hunt_renew_days"):
         if k in upd:
             _rt[k] = upd[k]
             setattr(sequencer, k, upd[k])

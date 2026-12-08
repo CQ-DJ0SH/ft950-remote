@@ -78,6 +78,7 @@ class DigiColors(BaseModel):
     """Row colours of the DIGI lists, "#rrggbb"; "" = theme default."""
     cq: str | None = Field(default=None, pattern=r"^$|^#[0-9a-fA-F]{6}$")
     cq_worked: str | None = Field(default=None, pattern=r"^$|^#[0-9a-fA-F]{6}$")
+    cq_stale: str | None = Field(default=None, pattern=r"^$|^#[0-9a-fA-F]{6}$")
     me: str | None = Field(default=None, pattern=r"^$|^#[0-9a-fA-F]{6}$")
     tx: str | None = Field(default=None, pattern=r"^$|^#[0-9a-fA-F]{6}$")
     newdx: str | None = Field(default=None, pattern=r"^$|^#[0-9a-fA-F]{6}$")
@@ -99,6 +100,7 @@ class SettingsReq(BaseModel):
     hunt_both: bool | None = None                  # Hunt picks after hearing both periods
     hunt_pause: bool | None = None                 # Hunt rests 3 min after each QSO (night operation)
     hunt_tries: int | None = Field(default=None, ge=1, le=5)        # Hunt: calls to a station until it answers
+    hunt_renew_days: int | None = Field(default=None, ge=0, le=3650)   # a QSO older than this is due again; 0 = never
     hunt_cq_after: int | None = Field(default=None, ge=0, le=40)    # Hunt calls CQ after N quiet periods; 0 = never
     psk_report: bool | None = None                                     # spots to PSK Reporter
     stats_psk: bool | None = None          # beside Globe: who hears me (PSK Reporter queries)

@@ -352,7 +352,12 @@ EN = [
         "is refused; a click on a decode fills the fields.",
         "Auto Hunt calls new stations by itself: while no QSO runs, after every "
         "full decode pass it calls the best new CQ (a plain CQ, not CQ DX/NA/…; new "
-        "DXCC first, then the strongest) and waits for the QSO to end. A station "
+        "DXCC first, then the strongest) and waits for the QSO to end. With Settings "
+        "▸ FT8 ▸ Renew QSOs older than (never — the default — or 1, 3, 6, 12 or 24 "
+        "months) a logged "
+        "station counts as due again once its last QSO on the band is that old: its "
+        "CQ is shown orange instead of red, and Hunt calls it — after the stations "
+        "that are really new. A station "
         "that never answers is struck through in Received Messages and not called "
         "again (the list survives restarts). While on, the button is red and shows "
         "Hunt and the time left as m:ss (∞: no switch-off). It calls only while a browser shows "

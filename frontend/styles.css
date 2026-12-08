@@ -15,6 +15,7 @@
   --tx:#ff3b30; --ok:#59d98b;
   --row-cq:#145a28; --row-me:#3bd16f; --row-me-ink:#04120a;
   --row-cq-worked:#6b1712; --row-cq-worked-ink:#ffe2df;
+  --row-cq-stale:#8a4a06; --row-cq-stale-ink:#ffe9cf;
   --seg-off:#9aa9b6;
   --lcd-a:#0c1418; --lcd-b:#060a0d;
   --topbar-a:#0c1115f7; --topbar-b:#0c1115ec;
@@ -32,6 +33,7 @@
   --amber:#b86a00; --amber-glow:#e08a00; --cyan:#0c7b71; --cyan-glow:#0fa597; --ok:#1f9d57;
   --row-cq:#bfe8c9; --row-me:#36b862; --row-me-ink:#ffffff;
   --row-cq-worked:#f3c6c1; --row-cq-worked-ink:#4a0b06;
+  --row-cq-stale:#f6d7a4; --row-cq-stale-ink:#4a2a00;
   --seg-off:#5a6976;
   --lcd-a:#20272c; --lcd-b:#12171b;
   --topbar-a:#f4f7faf7; --topbar-b:#f4f7faec;
@@ -584,6 +586,8 @@ input[type=range]{accent-color:var(--accent,var(--amber))}
 /* worked-before marking (iDigi): CQ from a station already logged on this band
    red, new green; a never-worked DXCC entity gets a NEU tag */
 .msgs tr.cq.worked{background:var(--row-cq-worked); color:var(--row-cq-worked-ink)}
+/* logged on this band, but longer ago than Settings ▸ FT8 allows: due again */
+.msgs tr.cq.stale{background:var(--row-cq-stale); color:var(--row-cq-stale-ink)}
 .msgs tr.worked-call td.msg{text-decoration:underline dotted; text-underline-offset:3px}
 .msgs .newdx{display:inline-block; margin-left:6px; padding:0 4px; border-radius:3px; font:700 9px var(--font-ui);
   letter-spacing:.1em; background:var(--newdx, var(--amber)); color:var(--newdx-ink, #1a1000); vertical-align:1px}

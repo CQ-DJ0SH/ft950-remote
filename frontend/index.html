@@ -939,6 +939,9 @@
         <label class="span-2" title="Which CQ callers Hunt calls. Needs the log index (Settings ▸ Log): without it nothing is called.">Call<select id="set-hunt-target">
           <option value="band">stations not worked on this band</option><option value="call">stations never worked</option>
           <option value="dxcc_band">DXCC entities new on this band</option><option value="dxcc">DXCC entities never worked</option></select></label>
+        <label class="span-2" title="A logged QSO older than this counts as due for renewal: the station's CQ is shown orange instead of red, and Hunt calls it again — after the stations that are really new. Counted from the last QSO on this band (or, with 'stations never worked', from the last QSO at all). Never: a logged station stays worked.">Renew QSOs older than<select id="set-hunt-renew">
+          <option value="0">never</option><option value="30">1 month</option><option value="91">3 months</option><option value="182">6 months</option>
+          <option value="365">12 months</option><option value="730">24 months</option></select></label>
         <label title="Weaker CQs are passed over">Minimum SNR (dB)<input type="number" id="set-hunt-snr" min="-30" max="20" step="1"></label>
         <label title="Hunt switches itself off after this time; 0 = never (it stays on until you switch it off, and still calls only while the DIGI panel is open in a browser)">Switch off after (min, 0 = never)<input type="number" id="set-hunt-min" min="0" max="1440" step="5"></label>
         <label title="When Hunt hears no new station for this many periods, it calls CQ itself, on the widest free gap between 600 and 2400 Hz measured over those quiet periods (decoded signals and any energy over the noise) - a caller is worked as usual, and the next new station's CQ ends Hunt's CQ and gets called. 0 = Hunt only listens.">CQ after quiet periods (0 = never)<input type="number" id="set-hunt-cq" min="0" max="40" step="1"></label>
@@ -1050,7 +1053,7 @@
           <label class="check-label span-2"><input type="checkbox" id="auto-log"> Auto-log to Wavelog: log completed QSOs automatically (as Auto-log in Sessions)</label>
           <label class="check-label span-2" title="Independent of the Wavelog auto-log; needs the QRZ.com logbook API key"><input type="checkbox" id="auto-log-qrz"> Auto-log to the QRZ.com logbook as well</label>
         </div>
-        <p class="pane-hint">Worked-before check as in iDigi: CQ red = station already in the log on this band, green = new; NEW = DXCC entity never worked. The index is reloaded from Wavelog at start-up and every 10 minutes. Auto-log kicks in as soon as the auto-sequencer completes QSOs.</p>
+        <p class="pane-hint">Worked-before check as in iDigi: CQ red = station already in the log on this band, orange = in the log but due for renewal (Settings ▸ FT8), green = new; NEW = DXCC entity never worked. The index is reloaded from Wavelog at start-up and every 10 minutes. Auto-log kicks in as soon as the auto-sequencer completes QSOs.</p>
       </div>
 
       <div class="modal-actions">

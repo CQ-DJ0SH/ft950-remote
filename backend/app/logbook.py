@@ -19,6 +19,7 @@ written): the endpoint names follow Wavelog's API controller.
 """
 from __future__ import annotations
 
+import calendar
 import json
 import logging
 import os
@@ -128,6 +129,15 @@ _ADIF_TAG = re.compile(rb"<([A-Za-z0-9_]+):(\d+)(?::[A-Za-z])?>")
 _EOR = re.compile(rb"<eor>", re.I)
 
 
+def adif_time(r: dict) -> Optional[float]:
+    """Epoch seconds of an ADIF record's QSO_DATE / TIME_ON (UTC), or None."""
+    d, t = (r.get("QSO_DATE") or "").strip(), ((r.get("TIME_ON") or "").strip() + "000000")[:6]
+    try:
+        return float(calendar.timegm(time.strptime(d + t, "%Y%m%d%H%M%S")))
+    except ValueError:
+        return None
+
+
 def parse_adif(text: str | bytes) -> list[dict]:
     """Minimal ADIF reader: records as {FIELD: value}, header skipped.
 
@@ -166,6 +176,8 @@ class WorkedIndex:
         self.call_band: set[str] = set()      # "CALL|20m"
         self.entities: set[str] = set()
         self.entity_band: set[str] = set()    # "Germany|20m"
+        # when the last QSO was: "CALL" and "CALL|20m" -> epoch seconds
+        self.last: dict[str, int] = {}
         self.last_id = 0
         self.synced_at: Optional[float] = None
         self.count = 0
@@ -181,12 +193,18 @@ class WorkedIndex:
         self.entities, self.entity_band = set(d.get("entities", [])), set(d.get("entity_band", []))
         self.last_id, self.synced_at = d.get("last_id", 0), d.get("synced_at")
         self.count = d.get("count", 0)
+        if "last" not in d:
+            # an index from before the QSO dates were kept: load the log anew
+            self.reset()
+            return
+        self.last = {k: int(v) for k, v in d["last"].items()}
 
     def save(self) -> None:
         with self._lock:
             data = {"calls": sorted(self.calls), "call_band": sorted(self.call_band),
                     "entities": sorted(self.entities), "entity_band": sorted(self.entity_band),
-                    "last_id": self.last_id, "synced_at": self.synced_at, "count": self.count}
+                    "last_id": self.last_id, "synced_at": self.synced_at, "count": self.count,
+                    "last": dict(self.last)}
         tmp = WORKED_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(data))
         os.replace(tmp, WORKED_FILE)
@@ -194,20 +212,26 @@ class WorkedIndex:
     def reset(self) -> None:
         with self._lock:
             self.calls, self.call_band, self.entities, self.entity_band = set(), set(), set(), set()
+            self.last = {}
             # also "not synced": an empty index that claims to be current would
             # mark every station as new
             self.last_id, self.count, self.synced_at = 0, 0, None
 
-    def add(self, call: str, band: str) -> None:
+    def add(self, call: str, band: str, when: Optional[float] = None) -> None:
+        """``when``: the QSO's time (epoch seconds); now if not given."""
         call = (call or "").upper().strip()
         if not call:
             return
         ent = self.dxcc.lookup(call)
+        t = int(when if when else time.time())
         with self._lock:
             self.calls.add(call)
             self.count += 1
+            self.last[call] = max(t, self.last.get(call, 0))
             if band:
                 self.call_band.add(f"{call}|{band}")
+                key = f"{call}|{band}"
+                self.last[key] = max(t, self.last.get(key, 0))
             if ent:
                 self.entities.add(ent)
                 if band:
@@ -215,8 +239,14 @@ class WorkedIndex:
 
     def status(self, call: Optional[str], band: str, entity: Optional[str]) -> dict:
         call = (call or "").upper()
+        now = time.time()
         with self._lock:
+            def days(key: str) -> Optional[int]:
+                t = self.last.get(key)
+                return None if not t else max(0, int((now - t) // 86400))
             return {
+                # days since the last QSO: with the call at all / on this band
+                "days": days(call), "days_band": days(f"{call}|{band}"),
                 "call": call in self.calls,
                 "call_band": f"{call}|{band}" in self.call_band,
                 "dxcc": bool(entity) and entity in self.entities,
@@ -520,7 +550,7 @@ class LogBook:
             for r in recs:
                 band = (r.get("BAND") or "").lower() or band_for_hz(
                     int(float(r.get("FREQ") or 0) * 1e6))
-                self.worked.add(r.get("CALL", ""), band)
+                self.worked.add(r.get("CALL", ""), band, adif_time(r))
             self.worked.last_id = last
             self.worked.synced_at = time.time()
             self.worked.save()
@@ -626,6 +656,7 @@ class LogBook:
             except Exception as exc:  # noqa: BLE001 - the log entry stands regardless
                 log.warning("after-log hook: %s", exc)
         if result["ok"] or (qrz and qrz["ok"]):         # worked, wherever it went
-            self.worked.add(call, qso["band"])
+            self.worked.add(call, qso["band"], adif_time(
+                {"QSO_DATE": qso.get("qso_date"), "TIME_ON": qso.get("time_on")}))
             self.worked.save()
         return {**result, "qrz": qrz, "entry": entry}
